@@ -1,7 +1,6 @@
 // item_grid_screen.dart
 import 'package:flutter/material.dart';
-import 'package:nodyslexia/customwigdets/return_button.dart';
-import 'package:nodyslexia/customwigdets/settings_button.dart';
+import 'package:nodyslexia/customwigdets/custom_app_bar.dart';
 import 'package:nodyslexia/data/repository_manager.dart';
 import 'package:nodyslexia/models/unit.dart';
 import 'package:nodyslexia/modules/practice/unit/practice_categories_screen.dart';
@@ -59,6 +58,7 @@ class UnitSelectionScreen extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final viewModel = context.watch<UnitSelectionViewModel>();
     return  Scaffold(
+      appBar: CustomAppBar(title: "Danh sách bài tập tuần"),
         body: SafeArea(
           child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -88,17 +88,6 @@ class UnitSelectionScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 16), // Spacer before bottom bar
-                  // Bottom Navigation Bar
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 16.0,
-                      horizontal: 24.0,
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: <Widget>[ReturnButton(), SettingButton()],
-                    ),
-                  ),
                 ],
             )
           ),

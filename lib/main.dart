@@ -20,11 +20,10 @@ Future<void> main() async {
     MultiProvider(
       providers: [
         ChangeNotifierProvider(
-          create:
-              (context) => RepoManager(
-                onlineDatabase: LocalhostRemoteDatabase(),
-                database: TestLocalDatabase(),
-              ),
+          create: (context) => RepoManager(
+            onlineDatabase: LocalhostRemoteDatabase(),
+            database: TestLocalDatabase(),
+          ),
         ),
         ChangeNotifierProvider<LocalDatabase>(
           create: (context) => TestLocalDatabase(),
@@ -33,13 +32,12 @@ Future<void> main() async {
           create: (context) => NokodoSettings(context.read<LocalDatabase>()),
         ),
         ChangeNotifierProvider(
-          create:
-              (context) =>
-                  UsageTimeTracker(repoManager: context.read<RepoManager>()),
+          create: (context) =>
+              UsageTimeTracker(repoManager: context.read<RepoManager>()),
         ),
         ChangeNotifierProvider<TtsService>(
-          create:
-              (context) => TtsService(settings: context.read<NokodoSettings>()),
+          create: (context) =>
+              TtsService(settings: context.read<NokodoSettings>()),
         ),
         ChangeNotifierProvider<AudioRecorder>(
           create: (context) => AudioRecorder(),
@@ -73,7 +71,7 @@ class NokodoApp extends StatelessWidget {
           displayLarge: GoogleFonts.paytoneOne(
             fontSize: 40,
             fontWeight: FontWeight.bold,
-            color: Colors.teal[700],
+            color: Colors.white,
           ),
           displayMedium: TextStyle(
             fontFamily: "VniAvo",
@@ -126,12 +124,11 @@ class NokodoApp extends StatelessWidget {
       ),
       debugShowCheckedModeBanner: false, // Removes the debug banner
       home: ChangeNotifierProvider(
-        create:
-            (context) => LoginViewModel(
-              repoManager: context.read<RepoManager>(),
-              textSettings: context.read<NokodoSettings>(),
-              usageTimeTracker: context.read<UsageTimeTracker>(),
-            ),
+        create: (context) => LoginViewModel(
+          repoManager: context.read<RepoManager>(),
+          textSettings: context.read<NokodoSettings>(),
+          usageTimeTracker: context.read<UsageTimeTracker>(),
+        ),
         child: const LoginScreen(),
       ),
     );
@@ -200,7 +197,7 @@ class TestNokodoApp extends StatelessWidget {
       //       ),
       //   child: SettingsScreen(),
       // ),
-      home: const ToolsNavigationScreen(token: "abc",)
+      home: const ToolsNavigationScreen(token: "abc"),
     );
   }
 }

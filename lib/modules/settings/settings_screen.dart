@@ -1,8 +1,8 @@
 // screens/settings_screen.dart
 import 'package:flutter/material.dart';
+import 'package:nodyslexia/customwigdets/custom_app_bar.dart';
 import 'package:provider/provider.dart';
 import 'package:nodyslexia/customwigdets/adjustable_text.dart';
-import 'package:nodyslexia/customwigdets/return_button.dart';
 import 'package:nodyslexia/modules/evaluation_test/evaluation_test_screen.dart';
 import 'package:nodyslexia/modules/evaluation_test/evaluation_test_viewmodel.dart';
 
@@ -66,6 +66,7 @@ class SettingsScreen extends StatelessWidget {
         }
       },
       child: Scaffold(
+        appBar: CustomAppBar(title: "Cài đặt văn bản", hideSettings: true),
         body: SafeArea(
           child: Column(
             children: <Widget>[
@@ -310,7 +311,6 @@ class SettingsScreen extends StatelessWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: <Widget>[
-                    const ReturnButton(),
                     ElevatedButton.icon(
                       onPressed: () {
                         Navigator.push(

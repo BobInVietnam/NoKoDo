@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:nodyslexia/customwigdets/return_button.dart';
+import 'package:nodyslexia/customwigdets/custom_app_bar.dart';
 import 'package:nodyslexia/data/repository_manager.dart';
 import 'package:nodyslexia/modules/evaluation_test/evaluation_test_viewmodel.dart';
 import 'package:nodyslexia/modules/settings/text_settings.dart';
@@ -14,6 +14,55 @@ class EvaluationTestScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: const Color(0xFFE8E8E8),
+      appBar: CustomAppBar(title: "Bài kiểm tra đầu vào",
+          hideSettings: true,
+          onReturn: (ctx) {
+            if (viewModel.currentState == EvalTestState.IN_PROGRESS) {
+              viewModel.resetTest();
+            } else if (viewModel.currentState == EvalTestState.END) {
+              showDialog(context: context,
+                  builder: (dialogContext) => AlertDialog(
+                    title: const Text('Lưu cài đặt văn bản'),
+                    content: const Text(
+                      'Bạn có muốn lưu cài đặt văn bản không?',
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(dialogContext),
+                        child: const Text('Quay lại', style: TextStyle(color: Colors.black87)),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          Navigator.pop(dialogContext);
+                          viewModel.resetTest();
+                          Navigator.of(context).maybePop();
+                        },
+                        child: const Text('Không lưu', style: TextStyle(color: Colors.black87)),
+                      ),
+                      TextButton(
+                        onPressed: ()
+                        {
+                          Navigator.pop(dialogContext);
+                          final textSettings = context.read<NokodoSettings>();
+                          viewModel.applyPreferredSettings(textSettings);
+                          try {
+                            final repoManager = context.read<RepoManager>();
+                            repoManager.saveStudentSettings(textSettings.toMap());
+                          } catch (e) {
+                            debugPrint("EVALUATION: Settings sync failed: $e");
+                          }
+                          viewModel.resetTest();
+                          Navigator.of(context).maybePop();
+                        },
+                        child: const Text('Lưu'),
+                      ),
+                    ],
+                  )
+              );
+            } else {
+              Navigator.of(ctx).maybePop();
+            }
+          }),
       body: SafeArea(
         child: Stack(
           children: [
@@ -29,21 +78,6 @@ class EvaluationTestScreen extends StatelessWidget {
                     viewModel,
                   ),
                   EvalTestState.END => _buildEndScreen(context, viewModel),
-                },
-              ),
-            ),
-
-            // ReturnButton at bottom-left corner across all states
-            Positioned(
-              left: 16,
-              bottom: 16,
-              child: ReturnButton(
-                onReturn: (ctx) {
-                  if (viewModel.currentState == EvalTestState.IN_PROGRESS) {
-                    viewModel.resetTest();
-                  } else {
-                    Navigator.of(ctx).maybePop();
-                  }
                 },
               ),
             ),
@@ -67,20 +101,6 @@ class EvaluationTestScreen extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Text(
-              "Bài kiểm tra đầu vào",
-              style:
-                  textTheme.displayLarge?.copyWith(
-                    color: Colors.teal[800],
-                    fontWeight: FontWeight.bold,
-                  ) ??
-                  TextStyle(
-                    fontSize: 32,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.teal[800],
-                  ),
-              textAlign: TextAlign.center,
-            ),
             const SizedBox(height: 20),
             Container(
               padding: const EdgeInsets.all(20.0),

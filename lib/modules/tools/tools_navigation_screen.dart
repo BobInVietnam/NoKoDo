@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:nodyslexia/customwigdets/custom_app_bar.dart';
 import 'package:nodyslexia/customwigdets/menu_button.dart';
-import 'package:nodyslexia/customwigdets/return_button.dart';
 import 'package:nodyslexia/data/persistence.dart';
 
 import 'package:nodyslexia/modules/tools/file_to_text/file_to_text_screen.dart';
@@ -55,26 +55,16 @@ class ToolsNavigationScreen extends StatelessWidget {
     ];
 
     return Scaffold(
+      appBar: CustomAppBar(title: "Công cụ"),
       body: SafeArea(
         child: Column(
           children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.only(top: 30.0, bottom: 16.0),
-              child: Text('Công cụ', style: textTheme.displayLarge),
-            ),
             Expanded(
               child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
                   child: Column(children: buttons)
               )
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 24.0, horizontal: 24.0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: <Widget>[ReturnButton()],
-              ),
-            ),
+            )
           ],
         ),
       ),

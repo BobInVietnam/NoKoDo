@@ -23,7 +23,7 @@ class ReturnButton extends StatelessWidget {
         foregroundColor: Colors.black54,
         elevation: 2, // Minor shadow adjustment matching ReadingScreen layouts
       ),
-      child: const Icon(Icons.arrow_back, size: 28),
+      child: const Icon(Icons.arrow_back, size: 36),
     );
   }
 }

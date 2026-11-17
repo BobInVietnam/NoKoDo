@@ -37,7 +37,7 @@ class SettingButton extends StatelessWidget {
         backgroundColor: Colors.grey[300],
         foregroundColor: Colors.black54,
       ),
-      child: const Icon(Icons.settings, size: 28, color: Colors.black),
+      child: const Icon(Icons.text_fields, size: 36),
     );
   }
 }

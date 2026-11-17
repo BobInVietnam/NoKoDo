@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:nodyslexia/customwigdets/custom_app_bar.dart';
 import 'package:nodyslexia/modules/statistics/statistics_viewmodel.dart';
 import 'package:percent_indicator/percent_indicator.dart'; // For circular progress
-import 'package:nodyslexia/customwigdets/return_button.dart';
-import 'package:nodyslexia/customwigdets/settings_button.dart';
 import 'package:provider/provider.dart';
 
 class StatisticsScreen extends StatelessWidget {
@@ -241,15 +240,11 @@ class StatisticsScreen extends StatelessWidget {
       });
     }
     return Scaffold(
+      appBar: CustomAppBar(title: "Theo dõi tiến độ"),
       body: SafeArea(
         child: Column(
           children: <Widget>[
-            // Screen Title
-            Padding(
-              padding: const EdgeInsets.only(top: 30.0, bottom: 20.0),
-              child: Text('Thống kê', style: textTheme.displayLarge),
-            ),
-
+            const SizedBox(height: 12),
             Expanded(
               child:
                   viewModel.isLoading
@@ -346,18 +341,6 @@ class StatisticsScreen extends StatelessWidget {
                           ),
                         ],
                       ),
-            ),
-
-            // Bottom Navigation Bar
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                vertical: 16.0,
-                horizontal: 24.0,
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: <Widget>[ReturnButton(), SettingButton()],
-              ),
             ),
           ],
         ),

@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:nodyslexia/customwigdets/custom_app_bar.dart';
 import 'package:provider/provider.dart';
-import 'package:nodyslexia/customwigdets/return_button.dart';
-import 'package:nodyslexia/customwigdets/settings_button.dart';
 import 'package:nodyslexia/modules/tools/simplifier/simplifier_viewmodel.dart';
 
 class SimplifierScreen extends StatefulWidget {
@@ -58,21 +57,13 @@ class _SimplifierScreenState extends State<SimplifierScreen> {
 
     return Scaffold(
       backgroundColor: Colors.grey[200],
+      appBar: CustomAppBar(title: "Đơn giản hóa câu từ"),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(20.0),
           child: Column(
             children: [
-              // Title "Đơn giản hóa câu từ"
-              Padding(
-                padding: const EdgeInsets.only(bottom: 20.0),
-                child: Text(
-                  'Đơn giản hóa câu từ',
-                  style: textTheme.displayLarge,
-                  textAlign: TextAlign.center,
-                ),
-              ),
-
+              const SizedBox(height: 16),
               // Side-by-side Input and Output Panel
               Expanded(
                 child:
@@ -386,9 +377,8 @@ class _SimplifierScreenState extends State<SimplifierScreen> {
 
               // Bottom Navigation & Actions Row
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const ReturnButton(),
                   ElevatedButton(
                     onPressed:
                         viewModel.isLoading ? null : () => viewModel.simplify(),
@@ -411,8 +401,7 @@ class _SimplifierScreenState extends State<SimplifierScreen> {
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                  ),
-                  SettingButton(),
+                  )
                 ],
               ),
             ],

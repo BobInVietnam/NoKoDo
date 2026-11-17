@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:nodyslexia/customwigdets/settings_button.dart';
+import 'package:nodyslexia/customwigdets/custom_app_bar.dart';
 import 'package:nodyslexia/data/persistence.dart';
 import 'package:nodyslexia/data/repository_manager.dart';
 import 'package:nodyslexia/modules/practice/unit/unit_selection_screen.dart';
@@ -14,7 +14,6 @@ import 'package:nodyslexia/utils/tts_service.dart';
 import 'package:nodyslexia/utils/usage_time_tracker.dart';
 import 'package:provider/provider.dart';
 
-import '../customwigdets/return_button.dart';
 import '../device_size.dart';
 import 'library/library_viewmodel.dart';
 import 'login/login_screen.dart';
@@ -225,13 +224,11 @@ class _MainScreenState extends State<MainScreen> {
         _logOut();
       },
       child: Scaffold(
+        appBar: CustomAppBar(title: "NoKoDo", onReturn: (context) => _logOut(),) as AppBar,
         body: SafeArea(
           child: Column(
             children: <Widget>[
-              Padding(
-                padding: const EdgeInsets.only(top: 10.0, bottom: 20.0),
-                child: Text('Nokodo', style: textTheme.titleLarge),
-              ),
+              const SizedBox(height: 40),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 24.0),
@@ -245,10 +242,6 @@ class _MainScreenState extends State<MainScreen> {
                     ),
                   ),
                 ),
-              ),
-              _BottomBar(
-                showGreeting: screenSize != ScreenSize.Compact,
-                onLogOut: _logOut,
               ),
             ],
           ),
@@ -437,38 +430,6 @@ class _SmallButton extends StatelessWidget {
         ),
         const Spacer(flex: 1),
       ],
-    );
-  }
-}
-
-// ───────────────────────────── Bottom bar ─────────────────────────────
-
-class _BottomBar extends StatelessWidget {
-  final bool showGreeting;
-  final VoidCallback onLogOut;
-
-  const _BottomBar({required this.showGreeting, required this.onLogOut});
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final username = context.watch<RepoManager>().currentStudent?.firstname;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 24.0, horizontal: 24.0),
-      child: Row(
-        children: <Widget>[
-          ReturnButton(onReturn: (_) => onLogOut()),
-          const Spacer(),
-          if (showGreeting)
-            Text(
-              username != null ? "Xin chào $username" : "Sử dụng ngoại tuyến",
-              style: textTheme.bodyMedium,
-            ),
-          const SizedBox(width: 10),
-          SettingButton(),
-        ],
-      ),
     );
   }
 }

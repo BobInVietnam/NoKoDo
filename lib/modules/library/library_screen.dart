@@ -2,13 +2,12 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:nodyslexia/customwigdets/custom_app_bar.dart';
 import 'package:nodyslexia/modules/reading/editable_reading_screen.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 
-import 'package:nodyslexia/customwigdets/return_button.dart';
-import 'package:nodyslexia/customwigdets/settings_button.dart';
 import 'package:nodyslexia/models/converted_file.dart';
 import 'package:nodyslexia/data/persistence.dart';
 import 'package:nodyslexia/modules/settings/text_settings.dart';
@@ -733,14 +732,11 @@ class _LibraryScreenState extends State<LibraryScreen>
     final viewModel = context.watch<LibraryViewModel>();
 
     return Scaffold(
+      appBar: CustomAppBar(title: "Thư viện"),
       body: SafeArea(
         child: Column(
           children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.only(top: 20.0, bottom: 12.0),
-              child: Text('Thư viện', style: textTheme.displayLarge),
-            ),
-
+            const SizedBox(height: 20),
             TabBar(
               controller: _tabController,
               indicatorColor: Colors.teal,
@@ -783,7 +779,6 @@ class _LibraryScreenState extends State<LibraryScreen>
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: <Widget>[
-                  ReturnButton(),
                   if (viewModel.isAtConvertedFile)
                     ElevatedButton.icon(
                       onPressed:
@@ -796,7 +791,6 @@ class _LibraryScreenState extends State<LibraryScreen>
                         ),
                       ),
                     ),
-                  SettingButton(),
                 ],
               ),
             ),

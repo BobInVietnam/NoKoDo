@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nodyslexia/customwigdets/custom_app_bar.dart';
 import 'package:nodyslexia/data/persistence.dart';
 import 'package:nodyslexia/data/repository_manager.dart';
 import 'package:nodyslexia/device_size.dart';
@@ -8,8 +9,6 @@ import 'package:nodyslexia/modules/tools/file_to_text/file_to_text_viewmodel.dar
 import 'package:nodyslexia/utils/audio_recorder.dart';
 import 'package:nodyslexia/utils/tts_service.dart';
 import 'package:provider/provider.dart';
-import 'package:nodyslexia/customwigdets/return_button.dart';
-import 'package:nodyslexia/customwigdets/settings_button.dart';
 import 'package:nodyslexia/modules/reading/editable_reading_screen.dart';
 
 
@@ -106,17 +105,11 @@ class FileToTextScreen extends StatelessWidget {
     final viewModel = context.watch<FileToTextViewModel>();
 
     return Scaffold(
+      appBar: CustomAppBar(title: "Chuyển ảnh sang văn bản"),
       body: SafeArea(
         child: Column(
           children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.only(top: 30.0, bottom: 8.0),
-              child: Text(
-                'Chuyển file sang văn bản',
-                style: textTheme.displayLarge,
-                textAlign: TextAlign.center,
-              ),
-            ),
+            const SizedBox(height: 16),
             Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: 20.0,
@@ -278,19 +271,7 @@ class FileToTextScreen extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 20),
-
-            // Bottom Navigation Bar
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                vertical: 16.0,
-                horizontal: 24.0,
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: <Widget>[const ReturnButton(), SettingButton()],
-              ),
-            ),
+            const SizedBox(height: 20)
           ],
         ),
       ),
