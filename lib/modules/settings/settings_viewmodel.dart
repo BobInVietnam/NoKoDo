@@ -5,6 +5,7 @@ import 'package:nodyslexia/utils/tts_service.dart';
 class SettingsViewModel extends ChangeNotifier {
   final NokodoSettings _settings;
   final TtsService _ttsService;
+  late Map<String, dynamic> initialSettings;
 
   SettingsViewModel({
     required this._settings,
@@ -12,6 +13,7 @@ class SettingsViewModel extends ChangeNotifier {
   }) {
     _settings.addListener(notifyListeners);
     _ttsService.addListener(notifyListeners);
+    initialSettings = _settings.toMap();
   }
 
   // Expose values safely to the View
@@ -65,6 +67,10 @@ class SettingsViewModel extends ChangeNotifier {
 
   Future<void> updateVolume(double value) async {
     _settings.setTtsVolume(value);
+  }
+
+  Future<void> setTo(Map<String, dynamic> settingsMap) async {
+    _settings.updateFromMap(settingsMap);
   }
 
   void playTestSound() {

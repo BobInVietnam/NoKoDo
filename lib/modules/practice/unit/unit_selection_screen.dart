@@ -1,29 +1,53 @@
 // item_grid_screen.dart
 import 'package:flutter/material.dart';
 import 'package:nodyslexia/customwigdets/custom_app_bar.dart';
+import 'package:nodyslexia/data/persistence.dart';
 import 'package:nodyslexia/data/repository_manager.dart';
 import 'package:nodyslexia/models/unit.dart';
 import 'package:nodyslexia/modules/practice/unit/practice_categories_screen.dart';
 import 'package:nodyslexia/modules/practice/unit/unit_selection_viewmodel.dart';
 import 'package:nodyslexia/modules/practice/unit/unit_viewmodel.dart';
+import 'package:nodyslexia/modules/settings/text_settings.dart';
+import 'package:nodyslexia/modules/week_practice/week_practice_screen.dart';
+import 'package:nodyslexia/modules/week_practice/week_practice_viewmodel.dart';
+import 'package:nodyslexia/utils/audio_recorder.dart';
+import 'package:nodyslexia/utils/tts_service.dart';
 import 'package:provider/provider.dart';
 
 class UnitSelectionScreen extends StatelessWidget {
   const UnitSelectionScreen({super.key});
 
-  void _navigateToPracticeCategories(BuildContext context, Unit unit) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => ChangeNotifierProvider(
-          create: (innerContext) => UnitViewModel(
-            unit: unit,
-            repoManager: innerContext.read<RepoManager>(),
-          ),
-          child: const PracticeCategoriesScreen(),
-        ),
-      ),
+  Future<void> _navigateToPractice(BuildContext context, Unit unit) async {
+    NokodoSettings settings = context.read<NokodoSettings>();
+    RepoManager repoManager = context.read<RepoManager>();
+
+    Map<String, dynamic> customSettings = await repoManager.getCustomSettings(
+      unit.id,
     );
+    debugPrint(customSettings.toString());
+    await settings.updateFromMap(customSettings);
+
+    if (context.mounted) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) =>
+              ChangeNotifierProvider(
+                create: (innerContext) =>
+                    WeekPracticeViewModel(
+                      unitId: unit.id,
+                      repoManager: innerContext.read<RepoManager>(),
+                      ttsService: innerContext.read<TtsService>(),
+                      localDatabase: innerContext.read<LocalDatabase>(),
+                      audioRecorder: innerContext.read<AudioRecorder>(),
+                    ),
+                child: const WeekPracticeScreen(),
+              ),
+        ),
+      );
+    } else {
+
+    }
   }
 
   Widget _buildUnitCard(BuildContext context, int index) {
@@ -34,14 +58,14 @@ class UnitSelectionScreen extends StatelessWidget {
     final backgroundColor = isEven ? Colors.white : Colors.teal.shade50;
 
     return ElevatedButton(
-      onPressed: () => _navigateToPracticeCategories(context, viewModel.units[index]),
+      onPressed: () => _navigateToPractice(context, viewModel.units[index]),
       style: ElevatedButton.styleFrom(
         elevation: 3.0,
         backgroundColor: backgroundColor,
         foregroundColor: Colors.black,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12.0),
-          side: const BorderSide(color: Colors.teal, width: 8),
+          side: const BorderSide(color: Colors.teal, width: 6),
         ),
       ),
       child: Center(

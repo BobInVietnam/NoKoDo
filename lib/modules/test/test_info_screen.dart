@@ -3,7 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:nodyslexia/customwigdets/return_button.dart';
 import 'package:nodyslexia/customwigdets/settings_button.dart';
 import 'package:nodyslexia/modules/settings/text_settings.dart';
-import 'package:nodyslexia/modules/test/test_screen.dart' hide Test;
+import 'package:nodyslexia/modules/test/test_screen.dart';
 import 'package:nodyslexia/modules/test/test_viewmodel.dart';
 import 'package:nodyslexia/data/repository_manager.dart';
 import 'package:provider/provider.dart';

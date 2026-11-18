@@ -39,7 +39,7 @@ class CallSupportButton extends StatelessWidget {
                               backgroundColor: backgroundColor,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
-                                side: const BorderSide(color: Colors.teal, width: 8),
+                                side: const BorderSide(color: Colors.teal, width: 6),
                               ),
                               elevation: 3,
                             ),

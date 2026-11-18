@@ -1,0 +1,95 @@
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
+import 'package:nodyslexia/customwigdets/adjustable_text.dart';
+import 'package:nodyslexia/customwigdets/read_content_button.dart';
+import 'package:nodyslexia/modules/settings/text_settings.dart';
+import 'package:nodyslexia/modules/week_practice/week_practice_viewmodel.dart';
+import 'package:nodyslexia/utils/tts_service.dart';
+import 'package:provider/provider.dart';
+
+class WeekPracticeSelectionWindow extends StatelessWidget {
+  const WeekPracticeSelectionWindow({super.key});
+
+  Widget _buildLessonCard(BuildContext context, int index) {
+    final viewModel = context.watch<WeekPracticeViewModel>();
+    final settings = context.watch<NokodoSettings>();
+    final name = viewModel.lessonList[index].name;
+    return Padding(
+        padding: EdgeInsets.all(6),
+        child: ElevatedButton(
+          onPressed: () => {},
+          style: ElevatedButton.styleFrom(
+            elevation: 3.0,
+            backgroundColor: settings.backgroundColor,
+            foregroundColor: Colors.black,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12.0),
+              side: const BorderSide(color: Colors.teal, width: 4),
+            ),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: AdjustableText(
+                  name,
+                  textAlign: TextAlign.center,
+                )
+              )
+            , ReadContentButton(title: name)
+            ]
+          ),
+        )
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final viewModel = context.watch<WeekPracticeViewModel>();
+    final settings = context.watch<NokodoSettings>();
+    return Container(
+      padding: const EdgeInsets.all(12.0),
+      decoration: BoxDecoration(
+        color: settings.backgroundColor,
+        borderRadius: BorderRadius.circular(8.0),
+        border: Border.all(color: Colors.grey.shade300),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.grey.withValues(alpha: 0.1),
+            spreadRadius: 1,
+            blurRadius: 3,
+            offset: const Offset(0, 1),
+          ),
+        ],
+      ),
+      child: viewModel.isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Expanded(
+                child: AdjustableText(
+                  "Hãy chọn một trong các dạng bài tập",
+                  textAlign: TextAlign.center,
+                )
+              ),
+              ReadContentButton(title: "Hãy chọn một trong các dạng bài tập")
+            ],
+          ),
+          const SizedBox(height: 16),
+          Expanded(child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: List.generate(viewModel.lessonList.length,
+                      (index) =>
+                      _buildLessonCard(context, index)
+              ),
+            ),
+          ))
+        ],
+      )
+    );
+  }
+  
+}

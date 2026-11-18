@@ -86,7 +86,7 @@ class PracticeCategoriesScreen extends StatelessWidget {
           children: <Widget>[
             Padding(
               padding: const EdgeInsets.only(top: 30.0, bottom: 16.0),
-              child: Text(viewModel.unit.name ?? "PLACEHOLDER", style: textTheme.displayLarge),
+              child: Text(viewModel.unit.name, style: textTheme.displayLarge),
             ),
             Expanded(
               child: Padding(

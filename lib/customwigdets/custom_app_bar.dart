@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:nodyslexia/customwigdets/call_support_button.dart';
+import 'package:nodyslexia/customwigdets/read_content_button.dart';
 import 'package:nodyslexia/customwigdets/return_button.dart';
 import 'package:nodyslexia/customwigdets/settings_button.dart';
-import 'package:nodyslexia/utils/tts_service.dart';
-import 'package:provider/provider.dart';
 
 class CustomAppBar extends AppBar {
   CustomAppBar({
@@ -26,17 +25,7 @@ class CustomAppBar extends AppBar {
             style: Theme.of(context).textTheme.displayLarge,
           ),
           const SizedBox(width: 8),
-          ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                shape: const CircleBorder(),
-                padding: const EdgeInsets.all(12),
-                backgroundColor: Colors.grey[300],
-                foregroundColor: Colors.black54,
-                elevation: 2, // Minor shadow adjustment matching ReadingScreen layouts
-              ),
-            onPressed: () => context.read<TtsService>().speak(title),
-            child: const Icon(Icons.volume_up, size: 36),
-          ),
+          ReadContentButton(title: title),
         ],
       ),
     ),

@@ -1214,11 +1214,11 @@ class LocalhostRemoteDatabase extends RemoteDatabase {
   @override
   Future<Map<String, Object?>> getCustomSettings(
     String uid,
-    String lessonId,
+    String unitId,
   ) async {
     final Uri targetUrl = Uri.parse(
       '$_baseUrl/api/customsettings',
-    ).replace(queryParameters: {'studentid': uid, 'lessonid': lessonId});
+    ).replace(queryParameters: {'studentid': uid, 'unitid': unitId});
 
     try {
       final http.Response response = await _get(targetUrl);
@@ -1251,40 +1251,40 @@ class LocalhostRemoteDatabase extends RemoteDatabase {
   @override
   Future<void> sendCustomSettings(
     String uid,
-    String lessonId,
+    String unitId,
     Map<String, Object?> settings,
   ) async {
     final Uri targetUrl = Uri.parse('$_baseUrl/api/customsettings');
 
     try {
       debugPrint(
-        'HTTP REQUEST: Syncing lesson ($lessonId) custom settings to $targetUrl...',
+        'HTTP REQUEST: Syncing unit ($unitId) custom settings to $targetUrl...',
       );
 
       final http.Response response = await _post(
         targetUrl,
         body: jsonEncode({
           'studentid': uid,
-          'lessonid': lessonId,
+          'unitid': unitId,
           'settings': settings,
         }),
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         debugPrint(
-          'HTTP SUCCESS: Student lesson settings synced successfully.',
+          'HTTP SUCCESS: Student unit settings synced successfully.',
         );
       } else {
         debugPrint(
-          'HTTP ERROR: Server rejected lesson settings sync with status code: ${response.statusCode}, ${response.body}',
+          'HTTP ERROR: Server rejected unit settings sync with status code: ${response.statusCode}, ${response.body}',
         );
         throw Exception(
-          'Server rejected lesson settings sync with status code: ${response.statusCode}',
+          'Server rejected unit settings sync with status code: ${response.statusCode}',
         );
       }
     } catch (error) {
       debugPrint(
-        'HTTP CRITICAL EXCEPTION: Failed to sync lesson result. Details: $error',
+        'HTTP CRITICAL EXCEPTION: Failed to sync unit settings result. Details: $error',
       );
       rethrow;
     }

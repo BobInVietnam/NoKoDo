@@ -57,12 +57,13 @@ class SettingsScreen extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     // Watch the view model for adjustments instead of the raw data class
     final viewModel = context.watch<SettingsViewModel>();
-    final initialSettings = context.read<NokodoSettings>().toMap();
+    final preferredSettings = context.read<RepoManager>().currentStudent!.settings;
+    final scaffoldMessenger = ScaffoldMessenger.of(context);
 
     return PopScope(
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) {
-          _syncSettings(context, initialSettings);
+          _syncSettings(context, viewModel.initialSettings);
         }
       },
       child: Scaffold(
@@ -328,15 +329,31 @@ class SettingsScreen extends StatelessWidget {
                           ),
                         );
                       },
-                      icon: const Icon(Icons.assignment_turned_in, size: 24),
+                      icon: const Icon(Icons.assignment_turned_in, size: 36),
                       label: const Text(
                         "Kiểm tra đầu vào",
                         style: TextStyle(
-                          fontSize: 18,
+                          fontSize: 24,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                     ),
+                    syncEnabled ? const SizedBox() : ElevatedButton.icon(
+                      onPressed: () {
+                        viewModel.setTo(preferredSettings);
+                        scaffoldMessenger.showSnackBar(
+                          const SnackBar(content: Text('Đã chuyển về cài đặt mặc định.')),
+                        );
+                      },
+                      icon: const Icon(Icons.text_fields, size: 36),
+                      label: const Text(
+                        "Trở về cài đặt trẻ thích",
+                        style: TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    )
                   ],
                 ),
               ),

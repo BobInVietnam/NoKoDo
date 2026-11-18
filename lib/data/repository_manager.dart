@@ -416,26 +416,26 @@ class RepoManager extends ChangeNotifier {
   }
 
   Future<void> sendCustomSettings(
-    String lessonId,
+    String unitId,
     Map<String, Object?> settings,
   ) async {
     if (currentStudent == null) throw Exception("No student logged in.");
 
-    debugPrint("TESTING: RepoMan sending custom lesson settings...");
+    debugPrint("TESTING: RepoMan sending custom unit settings...");
     await onlineDatabase.sendCustomSettings(
       currentStudent!.uid,
-      lessonId,
+      unitId,
       settings,
     );
   }
 
-  Future<Map<String, dynamic>> getCustomSettings(String lessonId) async {
+  Future<Map<String, dynamic>> getCustomSettings(String unitId) async {
     if (currentStudent == null) throw Exception("No student logged in.");
 
     try {
-      debugPrint("TESTING: RepoMan sending custom lesson settings...");
+      debugPrint("TESTING: RepoMan sending custom unit settings...");
       Map<String, dynamic> customSettings = await onlineDatabase
-          .getCustomSettings(currentStudent!.uid, lessonId);
+          .getCustomSettings(currentStudent!.uid, unitId);
       return customSettings;
     } catch (error) {
       debugPrint("$error");
