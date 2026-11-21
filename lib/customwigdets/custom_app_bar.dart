@@ -9,6 +9,7 @@ class CustomAppBar extends AppBar {
     super.key,
     required String title,
     void Function(BuildContext context)? onReturn,
+    void Function(BuildContext context)? onSettingsToggled,
     bool syncEnabled = true,
     bool hideSettings = false,
   }) : super(
@@ -37,6 +38,7 @@ class CustomAppBar extends AppBar {
       const SizedBox(width: 8),
       hideSettings? const SizedBox() : SettingButton(
         syncEnabled: syncEnabled,
+        onSettingsToggled: onSettingsToggled
       ),
       const SizedBox(width: 8)
     ],

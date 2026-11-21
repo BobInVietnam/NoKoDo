@@ -17,7 +17,7 @@ class WeekPracticeSelectionWindow extends StatelessWidget {
     return Padding(
         padding: EdgeInsets.all(6),
         child: ElevatedButton(
-          onPressed: () => {},
+          onPressed: () => viewModel.selectLesson(index),
           style: ElevatedButton.styleFrom(
             elevation: 3.0,
             backgroundColor: settings.backgroundColor,

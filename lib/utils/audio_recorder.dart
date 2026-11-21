@@ -83,14 +83,16 @@ class AudioRecorder extends ChangeNotifier {
   }
 
   Future<void> record({String sid = "S0"}) async {
+    final now = DateTime.now();
+    recordingName =
+    "${sid}_nokodoaudio_${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}${now.hour.toString().padLeft(2, '0')}${now.minute.toString().padLeft(2, '0')}${now.second.toString().padLeft(2, '0')}";
+    final tmpDir = await getTemporaryDirectory();
+    _mPath = path.join(tmpDir.path, '$recordingName.mp4');
     await _recorder!.startRecorder(
       toFile: _mPath,
       codec: _codec,
       audioSource: theSource,
     );
-    final now = DateTime.now();
-    recordingName =
-        "${sid}_nokodoaudio_${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}${now.hour.toString().padLeft(2, '0')}${now.minute.toString().padLeft(2, '0')}${now.second.toString().padLeft(2, '0')}";
     debugPrint("RECORDER: Recording started.");
     _isRecording = true;
     notifyListeners();
@@ -109,7 +111,7 @@ class AudioRecorder extends ChangeNotifier {
           mimeType: 'audio/webm',
         );
       } else {
-        result = XFile(_mPath, name: "$recordingName.mp4");
+        result = XFile(_mPath);
       }
       notifyListeners();
       return result;

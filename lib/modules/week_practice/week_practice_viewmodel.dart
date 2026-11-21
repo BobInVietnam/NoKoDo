@@ -1,12 +1,17 @@
+import 'dart:convert';
+
 import 'package:flutter/cupertino.dart';
 import 'package:nodyslexia/data/persistence.dart';
 import 'package:nodyslexia/data/repository_manager.dart';
 import 'package:nodyslexia/models/lesson.dart';
+import 'package:nodyslexia/models/lesson_question.dart';
 import 'package:nodyslexia/utils/audio_recorder.dart';
 import 'package:nodyslexia/utils/tts_service.dart';
 import 'package:path/path.dart';
 
 enum TtsMode { none, paragraph, all, selection }
+
+typedef QuestionAnswerState = ({int status, List<String> draft});
 
 class WeekPracticeViewModel extends ChangeNotifier {
   final RepoManager repoManager;
@@ -17,6 +22,13 @@ class WeekPracticeViewModel extends ChangeNotifier {
 
   final ScrollController scrollController = ScrollController();
 
+  final PageController pageController = PageController(keepPage: false);
+
+  // Per-question status
+  static const int undone = 0;
+  static const int correct = 1;
+  static const int incorrect = 2;
+
   String _unitName = "";
   String _displayContent = "";
   String _content = "abc";
@@ -24,6 +36,14 @@ class WeekPracticeViewModel extends ChangeNotifier {
   String _author = "a";
   List<Lesson> _lessonList = [];
   bool _isLoading = true;
+
+  String get unitName => _unitName;
+  String get displayContent => _displayContent;
+  String get author => _author;
+  List<Lesson> get lessonList => _lessonList;
+  TtsMode _currentTtsMode = TtsMode.none;
+  TtsMode get activeTtsMode =>
+      ttsState == TtsState.playing ? _currentTtsMode : TtsMode.none;
 
   //Reading stuffs
   int _currentWordStart = -1;
@@ -33,20 +53,9 @@ class WeekPracticeViewModel extends ChangeNotifier {
   List<String> _paragraphs = List.empty();
   int _selectedParagraphIndex = 0;
   bool _isSimplified = false;
+  bool _areParagraphsMerged = false;
   String? _currentSelection;
-
-  String get unitName => _unitName;
-  String get displayContent => _displayContent;
-  String get author => _author;
-  List<Lesson> get lessonList => _lessonList;
-  TtsMode _currentTtsMode = TtsMode.none;
-
-  bool _hasReadParagraph = false;
-  bool _hasReadAll = false;
-  bool _scrolledToBottom = false;
-  bool _isUploadingAudio = false;
-  bool _isMessageUpdated = false;
-  String _audioMessage = "Đã lưu audio trên CSDL";
+  bool _isReadingHidden = false;
 
   String? get currentSelection => _currentSelection;
   int get currentWordStart => _currentWordStart;
@@ -54,7 +63,31 @@ class WeekPracticeViewModel extends ChangeNotifier {
   List<String> get paragraphs => _paragraphs;
   int get selectedParagraphIndex => _selectedParagraphIndex;
   bool get isSimplified => _isSimplified;
+  bool get areParagraphsMerged => _areParagraphsMerged;
+  bool get isReadingHidden => _isReadingHidden;
   TtsState get ttsState => _ttsService.ttsState;
+
+  //Lesson stuffs
+  int _currentLessonIndex = -1;
+  int _currentQuestionIndex = 0;
+  List<LessonQuestion> _lessonQuestionList = [];
+
+
+  List<QuestionAnswerState> _answerList = [];
+  List<QuestionAnswerState> get answerList => _answerList;
+
+  int? get currentLessonIndex => _currentLessonIndex;
+  int get currentQuestionIndex => _currentQuestionIndex;
+  List<LessonQuestion> get lessonQuestionList => _lessonQuestionList;
+
+  //Indicator
+  bool _hasReadParagraph = false;
+  bool _hasReadAll = false;
+  bool _scrolledToBottom = false;
+  bool _isUploadingAudio = false;
+  bool _isDisposed = false;
+  bool _isMessageUpdated = false;
+  String _audioMessage = "Đã lưu audio trên CSDL";
 
   bool get isLoading => _isLoading;
   bool get scrolledToBottom => _scrolledToBottom;
@@ -152,7 +185,7 @@ class WeekPracticeViewModel extends ChangeNotifier {
             .toList();
   }
 
-  // TTS
+  // ===== TTS =====
 
   void toggleTtsParagraph() {
     if (ttsState == TtsState.playing && _currentTtsMode == TtsMode.paragraph) {
@@ -290,14 +323,36 @@ class WeekPracticeViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  // Paragraphs
+  // ===== Paragraphs =====
+
+  void toggleHideReading() {
+    _isReadingHidden = !_isReadingHidden;
+    notifyListeners();
+  }
+
+  void toggleParagraphLayout() {
+    _areParagraphsMerged = !_areParagraphsMerged;
+    _refreshParagraphs();
+  }
+
   void toggleSimplify() {
     _isSimplified = !_isSimplified;
-    if (_isSimplified) {
-      _displayContent = _shortContent;
-      _extractParagraphs(_displayContent);
+    _displayContent = _isSimplified ? _shortContent : _content;
+    _refreshParagraphs();
+  }
+
+  void _refreshParagraphs() {
+    if (ttsState == TtsState.playing &&
+        _currentTtsMode != TtsMode.none) {
+      _ttsService.stop();
+      handleStopReading();
+    }
+    _selectedParagraphIndex = 0;
+    _currentSelection = null;
+    _currentOffset = 0;
+    if (_areParagraphsMerged && _displayContent.trim().isNotEmpty) {
+      _paragraphs = [_displayContent];
     } else {
-      _displayContent = _content;
       _extractParagraphs(_displayContent);
     }
     notifyListeners();
@@ -331,14 +386,16 @@ class WeekPracticeViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  // Recording
+  // ===== Recording =====
 
-  void toggleRecording() {
+  Future<String?> toggleRecording() async {
+    if (_isUploadingAudio) return null;
     if (audioRecorder.isRecording) {
-      stopRecorder();
-    } else {
-      startRecorder();
+      await stopRecorder();
+      return audioMessage;
     }
+    await startRecorder();
+    return null;
   }
 
   Future<void> startRecorder() async {
@@ -354,28 +411,122 @@ class WeekPracticeViewModel extends ChangeNotifier {
   }
 
   Future<void> stopRecorder() async {
-    final audioFile = await audioRecorder.stop(); // XFile?
-    repoManager.trialLogger.logEvent(
-      eventType: "RECORD_END",
-      eventCode: "recordend",
-      payload: {},
-    );
+    if (_isUploadingAudio) return;
     _isUploadingAudio = true;
     notifyListeners();
     try {
+      final audioFile = await audioRecorder.stop();
+      repoManager.trialLogger.logEvent(
+        eventType: "RECORD_END",
+        eventCode: "recordend",
+        payload: {},
+      );
       if (audioFile == null) throw Exception('Recording failed');
       await repoManager.sendAudioFile(audioFile);
-      _isUploadingAudio = false;
       _audioMessage = "Đã lưu audio trên CSDL";
-      _isMessageUpdated = true;
-      notifyListeners();
     } catch (e) {
+      _audioMessage = "Lỗi: $e";
+    } finally {
       _isUploadingAudio = false;
       _isMessageUpdated = true;
-      _audioMessage = "Lỗi: $e";
-      notifyListeners();
+      if (!_isDisposed) notifyListeners();
     }
   }
+
+  // ===== Lesson =====
+
+  void selectLesson(int index) {
+    if (pageController.hasClients) pageController.jumpToPage(0);
+    _currentLessonIndex = index;
+    _currentQuestionIndex = 0;
+
+    final List<dynamic> lessonContent =
+    _lessonList[index].content['questions'];
+
+    _lessonQuestionList = lessonContent
+        .map((item) => LessonQuestion.fromMap(
+      Map<String, dynamic>.from(item),
+    ))
+        .toList();
+    _answerList = List.filled(
+      _lessonQuestionList.length,
+      (status: undone, draft: const <String>[]),
+    );
+
+    notifyListeners();
+  }
+
+  void quitLesson() {
+    _currentLessonIndex = -1;
+    _currentQuestionIndex = 0;
+    _lessonQuestionList = List.empty();
+    _answerList = List.empty();
+    notifyListeners();
+  }
+
+  void submitAnswer(List<String> inputs) {
+    if (_currentLessonIndex < 0 || _currentQuestionIndex >= _lessonQuestionList.length) return;
+    if (_answerList[_currentQuestionIndex].status == correct) return; // already passed
+
+    final question = _lessonQuestionList[_currentQuestionIndex];
+    _recordAnswer(
+      question,
+      inputs,
+      isCorrect: question.type == 5 || question.isCorrectAnswer(inputs),
+    );
+    notifyListeners();
+  }
+
+  void saveAnswerDraft(int index, List<String> draft) {
+    if (index != _currentQuestionIndex || index >= _answerList.length) return;
+    final status = _answerList[index].status;
+    if (status == correct) return;
+    _answerList[index] = (status: status, draft: List.unmodifiable(draft));
+  }
+
+  void _recordAnswer(
+    LessonQuestion question,
+    List<String> inputs, {
+    required bool isCorrect,
+  }) {
+    _answerList[_currentQuestionIndex] = (
+      status: isCorrect ? correct : incorrect,
+      draft: _answerList[_currentQuestionIndex].draft,
+    );
+
+    repoManager.trialLogger.logEvent(
+      eventType: isCorrect ? 'CORRECT' : 'INCORRECT',
+      eventCode: isCorrect ? 'correct' : 'incorrect',
+      payload: {'questionId': question.id, 'response': inputs},
+    );
+  }
+
+  void goToQuestion(int index) {
+    if (!pageController.hasClients ||
+        index < 0 ||
+        index >= _lessonQuestionList.length) {
+      return;
+    }
+    pageController.animateToPage(
+      index,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOut,
+    );
+  }
+
+  void onQuestionPageChanged(int index) {
+    if (index == _currentQuestionIndex ||
+        index < 0 ||
+        index >= _lessonQuestionList.length) {
+      return;
+    }
+    _currentQuestionIndex = index;
+    notifyListeners();
+  }
+
+  int get correctCount => _answerList.where((answer) => answer.status == correct).length;
+  bool get isLessonCompleted =>
+      _answerList.isNotEmpty && correctCount == _answerList.length;
 
   String toggleSnackbarMessage() {
     _isMessageUpdated = false;
@@ -385,8 +536,10 @@ class WeekPracticeViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
+    _isDisposed = true;
     repoManager.trialLogger.endTrial();
     scrollController.dispose();
+    pageController.dispose();
     _ttsService.removeListener(_onTtsChanged);
     _ttsService.stop();
     super.dispose();

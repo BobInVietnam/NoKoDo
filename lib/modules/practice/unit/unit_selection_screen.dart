@@ -87,14 +87,6 @@ class UnitSelectionScreen extends StatelessWidget {
           child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.all(16.0),
-                    child: Text(
-                      'Danh sách chủ đề',
-                      textAlign: TextAlign.center,
-                      style: textTheme.displayLarge,
-                    ),
-                  ),
                   const SizedBox(height: 16),
                   Expanded(
                     child: viewModel.loading

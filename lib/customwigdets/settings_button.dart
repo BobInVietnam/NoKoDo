@@ -8,28 +8,32 @@ import "../modules/settings/text_settings.dart";
 
 class SettingButton extends StatelessWidget {
   final bool syncEnabled;
-
-  const SettingButton({super.key, this.syncEnabled = true});
+  final Function(BuildContext context)? onSettingsToggled;
+  const SettingButton({super.key, this.syncEnabled = true, this.onSettingsToggled});
 
   @override
   Widget build(BuildContext context) {
     return ElevatedButton(
       onPressed:
-          () => {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder:
-                    (context) => ChangeNotifierProvider(
-                      create:
-                          (context) => SettingsViewModel(
-                            settings: context.read<NokodoSettings>(),
-                            ttsService: context.read<TtsService>(),
-                          ),
-                      child: SettingsScreen(syncEnabled: syncEnabled),
+          () {
+            if (onSettingsToggled != null) {
+              onSettingsToggled!(context);
+            } else {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder:
+                      (context) => ChangeNotifierProvider(
+                    create:
+                        (context) => SettingsViewModel(
+                      settings: context.read<NokodoSettings>(),
+                      ttsService: context.read<TtsService>(),
                     ),
-              ),
-            ),
+                    child: SettingsScreen(syncEnabled: syncEnabled),
+                  ),
+                ),
+              );
+            }
           },
       style: ElevatedButton.styleFrom(
         shape: const CircleBorder(),

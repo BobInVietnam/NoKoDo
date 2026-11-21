@@ -6,6 +6,8 @@ import 'package:nodyslexia/modules/week_practice/week_practice_viewmodel.dart';
 import 'package:provider/provider.dart';
 
 class WeekPracticeReadingWindow extends StatelessWidget {
+  const WeekPracticeReadingWindow({super.key});
+
   @override
   Widget build(BuildContext context) {
     final viewModel = context.watch<WeekPracticeViewModel>();
@@ -24,7 +26,9 @@ class WeekPracticeReadingWindow extends StatelessWidget {
           ),
         ],
       ),
-      child: SingleChildScrollView(
+      child: viewModel.isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : SingleChildScrollView(
         controller: viewModel.scrollController,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
