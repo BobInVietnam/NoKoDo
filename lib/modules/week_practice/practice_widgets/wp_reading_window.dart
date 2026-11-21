@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:nodyslexia/customwigdets/adjustable_text.dart';
 import 'package:nodyslexia/modules/settings/text_settings.dart';
+import 'package:nodyslexia/modules/week_practice/practice_widgets/wp_lesson_viewmodel.dart';
 import 'package:nodyslexia/modules/week_practice/week_practice_viewmodel.dart';
 import 'package:provider/provider.dart';
 
@@ -11,6 +12,9 @@ class WeekPracticeReadingWindow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final viewModel = context.watch<WeekPracticeViewModel>();
+    final activeHints = context.select(
+      (WeekPracticeLessonViewModel vm) => vm.activeHints,
+    );
     return Container(
       padding: const EdgeInsets.all(12.0),
       decoration: BoxDecoration(
@@ -81,6 +85,7 @@ class WeekPracticeReadingWindow extends StatelessWidget {
                                 ? viewModel.currentWordEnd
                                 : -1,
                             textAlign: TextAlign.justify,
+                            temporaryHighlights: activeHints,
                             onTextSelected: (selection, offset) {
                               if (isSelected) {
                                 viewModel.updateSelection(

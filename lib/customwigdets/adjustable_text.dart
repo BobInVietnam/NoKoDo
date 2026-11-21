@@ -46,6 +46,7 @@ class SelectableAdjustableText extends StatelessWidget {
   final TextAlign? textAlign;
   final int? maxLines;
   final void Function(String?, int)? onTextSelected;
+  final List<String> temporaryHighlights;
   final int start;
   final int end;
 
@@ -62,6 +63,7 @@ class SelectableAdjustableText extends StatelessWidget {
     this.textAlign,
     this.maxLines,
     this.onTextSelected,
+    this.temporaryHighlights = const [],
     this.onReadPressed,
     this.onDefinePressed,
     this.onHighlightPressed,
@@ -73,7 +75,7 @@ class SelectableAdjustableText extends StatelessWidget {
     int end,
     TextStyle baseStyle,
     Color highlightColor,
-    List<String> savedHighlights,
+    List<String> phraseHighlights,
   ) {
     final List<_TextRange> ranges = [];
 
@@ -102,9 +104,9 @@ class SelectableAdjustableText extends StatelessWidget {
       return false;
     }
 
-    // 2. Add database highlights (case-insensitive matching)
+    // 2. Add phrase highlights (case-insensitive matching)
     final lowerText = fullText.toLowerCase();
-    for (final h in savedHighlights) {
+    for (final h in phraseHighlights) {
       if (h.isEmpty) continue;
       final lowerH = h.toLowerCase();
       int index = lowerText.indexOf(lowerH);
@@ -200,7 +202,7 @@ class SelectableAdjustableText extends StatelessWidget {
             fontWeight: settings.fontWeight,
           ),
           Colors.yellow[400]!, // Custom marker tint
-          settings.highlights,
+          [...settings.highlights, ...temporaryHighlights],
         ),
       ),
       textAlign: textAlign ?? TextAlign.justify,

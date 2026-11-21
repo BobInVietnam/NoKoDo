@@ -22,6 +22,7 @@ class WeekPracticeLessonViewModel extends ChangeNotifier {
   int _currentQuestionIndex = 0;
   List<LessonQuestion> _lessonQuestionList = [];
   List<List<int>> _choiceOrders = [];
+  bool _isHintRevealed = false;
 
   List<int> choiceOrderFor(int questionIndex) => _choiceOrders[questionIndex];
 
@@ -32,6 +33,25 @@ class WeekPracticeLessonViewModel extends ChangeNotifier {
   int get currentQuestionIndex => _currentQuestionIndex;
   List<LessonQuestion> get lessonQuestionList => _lessonQuestionList;
 
+  List<String> get _currentHints =>
+      _currentQuestionIndex < _lessonQuestionList.length
+          ? _lessonQuestionList[_currentQuestionIndex].hint
+          : const [];
+
+  bool get hasHint => _currentHints.isNotEmpty;
+  List<String> get activeHints => _isHintRevealed ? _currentHints : const [];
+
+  void revealHint() {
+    if (!hasHint || _isHintRevealed) return;
+    _isHintRevealed = true;
+    _trialLogger.logEvent(
+      eventType: 'HINT_SHOWN',
+      eventCode: 'hint',
+      payload: {'hint': _currentHints.toString()},
+    );
+    notifyListeners();
+  }
+
   void setLessons(List<Lesson> lessons) {
     _lessonList = List.unmodifiable(lessons);
     quitLesson();
@@ -41,6 +61,7 @@ class WeekPracticeLessonViewModel extends ChangeNotifier {
     if (pageController.hasClients) pageController.jumpToPage(0);
     _currentLessonIndex = index;
     _currentQuestionIndex = 0;
+    _isHintRevealed = false;
 
     final lessonContent = _lessonList[index].content['questions'] as List;
 
@@ -68,6 +89,7 @@ class WeekPracticeLessonViewModel extends ChangeNotifier {
   void quitLesson() {
     _currentLessonIndex = -1;
     _currentQuestionIndex = 0;
+    _isHintRevealed = false;
     _lessonQuestionList = List.empty();
     _choiceOrders = [];
     _answerList = List.empty();
@@ -139,6 +161,7 @@ class WeekPracticeLessonViewModel extends ChangeNotifier {
       return;
     }
     _currentQuestionIndex = index;
+    _isHintRevealed = false;
     final question = _lessonQuestionList[index];
     final choices = question.choices;
     _trialLogger.logEvent(

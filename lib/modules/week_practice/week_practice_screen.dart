@@ -249,7 +249,7 @@ class _ReadingSupport extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         button(
-          viewModel.areParagraphsMerged ? 'Tách đoạn' : 'Gộp đoạn',
+          viewModel.areParagraphsMerged ? 'Hiện theo đoạn' : 'Hiện toàn bộ',
           viewModel.areParagraphsMerged ? Icons.view_agenda : Icons.subject,
           viewModel.isLoading ? null : viewModel.toggleParagraphLayout,
           highlighted: viewModel.areParagraphsMerged,
@@ -325,6 +325,7 @@ class _ReadingControls extends StatelessWidget {
   Widget build(BuildContext context) {
     final isReadingHidden = viewModel.isReadingHidden && !showSettings;
     final isRecording = viewModel.audioRecorder.isRecording;
+    final hasHint = context.select((WeekPracticeLessonViewModel vm) => vm.hasHint);
     final canRead = !viewModel.isLoading && viewModel.paragraphs.isNotEmpty;
     final isReadingParagraph = viewModel.activeTtsMode == TtsMode.paragraph;
     final isReadingAll = viewModel.activeTtsMode == TtsMode.all;
@@ -366,6 +367,11 @@ class _ReadingControls extends StatelessWidget {
           isReadingHidden ? 'Hiện bài đọc' : 'Ẩn bài đọc',
           isReadingHidden ? Icons.menu_open : Icons.hide_image,
           showSettings ? null : viewModel.toggleHideReading,
+        ),
+        button(
+          'Gợi ý',
+          Icons.lightbulb_outline,
+          hasHint ? context.read<WeekPracticeLessonViewModel>().revealHint : null,
         ),
         Row(
           mainAxisSize: MainAxisSize.min,

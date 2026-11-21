@@ -10,6 +10,7 @@ class LessonQuestion {
   final int type;
   final List<String>? choices;
   final List<String>? answer;
+  final List<String> hint;
 
   const LessonQuestion({
       required this.id,
@@ -17,6 +18,7 @@ class LessonQuestion {
       required this.type,
       this.choices,
       this.answer,
+      this.hint = const [],
     });
 
   bool isCorrectAnswer(List<String> inputs) {
@@ -52,6 +54,12 @@ class LessonQuestion {
       type: type,
       choices: choices,
       answer: answer,
+      hint: List<String>.unmodifiable(
+        ((map['hint'] as List?) ?? const [])
+            .whereType<String>()
+            .map((phrase) => phrase.trim())
+            .where((phrase) => phrase.isNotEmpty),
+      ),
     );
   }
 }
