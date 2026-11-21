@@ -9,6 +9,7 @@ import 'package:nodyslexia/modules/settings/text_settings.dart';
 import 'package:nodyslexia/modules/week_practice/practice_widgets/wp_practice_window.dart';
 import 'package:nodyslexia/modules/week_practice/practice_widgets/wp_reading_window.dart';
 import 'package:nodyslexia/modules/week_practice/practice_widgets/wp_selection_window.dart';
+import 'package:nodyslexia/modules/week_practice/practice_widgets/wp_lesson_viewmodel.dart';
 import 'package:nodyslexia/modules/week_practice/week_practice_viewmodel.dart';
 import 'package:nodyslexia/utils/tts_service.dart';
 import 'package:provider/provider.dart';
@@ -25,11 +26,18 @@ class _WeekPracticeScreenState extends State<WeekPracticeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (context) => SettingsViewModel(
-        settings: context.read<NokodoSettings>(),
-        ttsService: context.read<TtsService>(),
-      ),
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider.value(
+          value: context.read<WeekPracticeViewModel>().lessonViewModel,
+        ),
+        ChangeNotifierProvider(
+          create: (context) => SettingsViewModel(
+            settings: context.read<NokodoSettings>(),
+            ttsService: context.read<TtsService>(),
+          ),
+        ),
+      ],
       child: Builder(builder: _buildScaffold),
     );
   }
@@ -43,8 +51,9 @@ class _WeekPracticeScreenState extends State<WeekPracticeScreen> {
         return;
       }
       final viewModel = context.read<WeekPracticeViewModel>();
-      if (viewModel.currentLessonIndex != -1) {
-        viewModel.quitLesson();
+      final lessonViewModel = context.read<WeekPracticeLessonViewModel>();
+      if (lessonViewModel.currentLessonIndex != -1) {
+        lessonViewModel.quitLesson();
       } else {
         NokodoSettings settings = context.read<NokodoSettings>();
         Map<String, dynamic> customSettings = settings.toMap();
@@ -99,22 +108,26 @@ class _WeekPracticeScreenState extends State<WeekPracticeScreen> {
                               index: _showSettings ? 1 : 0,
                               sizing: StackFit.expand,
                               children: [
-                                ExcludeFocus(
-                                  excluding: _showSettings,
-                                  child: viewModel.currentLessonIndex != -1
-                                      ? PageView.builder(
-                                          key: ValueKey(viewModel.currentLessonIndex),
-                                          controller: viewModel.pageController,
-                                          physics: const NeverScrollableScrollPhysics(),
-                                          itemCount: viewModel.lessonQuestionList.length,
-                                          onPageChanged: viewModel.onQuestionPageChanged,
-                                          itemBuilder: (context, index) =>
-                                              WeekPracticeWindow(
-                                                question: viewModel.lessonQuestionList[index],
-                                                questionIndex: index,
-                                              ),
-                                        )
-                                      : WeekPracticeSelectionWindow(),
+                                Consumer<WeekPracticeLessonViewModel>(
+                                  builder: (context, lessonViewModel, child) {
+                                    return ExcludeFocus(
+                                      excluding: _showSettings,
+                                      child: lessonViewModel.currentLessonIndex != -1
+                                          ? PageView.builder(
+                                              key: ValueKey(lessonViewModel.currentLessonIndex),
+                                              controller: lessonViewModel.pageController,
+                                              physics: const NeverScrollableScrollPhysics(),
+                                              itemCount: lessonViewModel.lessonQuestionList.length,
+                                              onPageChanged: lessonViewModel.onQuestionPageChanged,
+                                              itemBuilder: (context, index) =>
+                                                  WeekPracticeWindow(
+                                                    question: lessonViewModel.lessonQuestionList[index],
+                                                    questionIndex: index,
+                                                  ),
+                                            )
+                                          : WeekPracticeSelectionWindow(),
+                                    );
+                                  },
                                 ),
                                 if (_showSettings)
                                   SettingsControls(
@@ -145,9 +158,12 @@ class _WeekPracticeScreenState extends State<WeekPracticeScreen> {
                     flex: 9,
                     child: _showSettings
                         ? const Center(child: RestorePreferredSettingsButton())
-                        : viewModel.lessonQuestionList.isEmpty
-                            ? const SizedBox.shrink()
-                            : _QuestionNavigation(viewModel: viewModel),
+                        : Consumer<WeekPracticeLessonViewModel>(
+                            builder: (context, lessonViewModel, child) =>
+                                lessonViewModel.lessonQuestionList.isEmpty
+                                ? const SizedBox.shrink()
+                                : _QuestionNavigation(viewModel: lessonViewModel),
+                          ),
                   ),
                 ],
               ),
@@ -419,7 +435,7 @@ class _RecordingDurationState extends State<_RecordingDuration> {
 class _QuestionNavigation extends StatelessWidget {
   const _QuestionNavigation({required this.viewModel});
 
-  final WeekPracticeViewModel viewModel;
+  final WeekPracticeLessonViewModel viewModel;
 
   @override
   Widget build(BuildContext context) {
@@ -476,8 +492,8 @@ class _QuestionNavigation extends StatelessWidget {
 
   Widget _progressDot(int index, int status) {
     final (color, label) = switch (status) {
-      WeekPracticeViewModel.correct => (Colors.green, 'Correct'),
-      WeekPracticeViewModel.incorrect => (Colors.red, 'Wrong'),
+      WeekPracticeLessonViewModel.correct => (Colors.green, 'Correct'),
+      WeekPracticeLessonViewModel.incorrect => (Colors.red, 'Wrong'),
       _ => (Colors.grey, 'Undone'),
     };
     final isCurrent = index == viewModel.currentQuestionIndex;

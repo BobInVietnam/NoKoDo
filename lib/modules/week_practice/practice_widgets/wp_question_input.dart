@@ -6,7 +6,7 @@ import 'package:nodyslexia/customwigdets/adjustable_text.dart';
 import 'package:nodyslexia/customwigdets/read_content_button.dart';
 import 'package:nodyslexia/models/lesson_question.dart';
 import 'package:nodyslexia/modules/settings/text_settings.dart';
-import 'package:nodyslexia/modules/week_practice/week_practice_viewmodel.dart';
+import 'package:nodyslexia/modules/week_practice/practice_widgets/wp_lesson_viewmodel.dart';
 import 'package:provider/provider.dart';
 
 /// Input widget for the question's type + check button + result banner.
@@ -24,12 +24,12 @@ class QuestionInputSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final viewModel = context.watch<WeekPracticeViewModel>();
+    final viewModel = context.watch<WeekPracticeLessonViewModel>();
     final answers = viewModel.answerList;
     if (questionIndex >= answers.length) return const SizedBox.shrink();
     final (:status, :draft) = answers[questionIndex];
     final locked = questionIndex != viewModel.currentQuestionIndex ||
-        status == WeekPracticeViewModel.correct;
+        status == WeekPracticeLessonViewModel.correct;
 
     void saveDraft(List<String> draft) {
       if (identical(answers, viewModel.answerList)) {
@@ -54,6 +54,7 @@ class QuestionInputSection extends StatelessWidget {
       ),
       1 => _MultipleChoiceInput(
         question: question,
+        choiceOrder: viewModel.choiceOrderFor(questionIndex),
         locked: locked,
         draft: draft,
         onDraftChanged: saveDraft,
@@ -166,6 +167,7 @@ class _TextInputState extends State<_TextInput> {
 
 class _MultipleChoiceInput extends StatefulWidget {
   final LessonQuestion question;
+  final List<int> choiceOrder;
   final bool locked;
   final ValueChanged<List<String>> onSubmit;
 
@@ -174,6 +176,7 @@ class _MultipleChoiceInput extends StatefulWidget {
 
   const _MultipleChoiceInput({
     required this.question,
+    required this.choiceOrder,
     required this.locked,
     required this.draft,
     required this.onDraftChanged,
@@ -211,7 +214,7 @@ class _MultipleChoiceInputState extends State<_MultipleChoiceInput> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 8),
-        for (int i = 0; i < choices.length; i++)
+        for (final i in widget.choiceOrder)
           _ChoiceTile(
             text: choices[i],
             highlighted: _selected.contains(i),
@@ -661,9 +664,9 @@ class _StatusBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (status == WeekPracticeViewModel.undone) return const SizedBox.shrink();
+    if (status == WeekPracticeLessonViewModel.undone) return const SizedBox.shrink();
 
-    final isCorrect = status == WeekPracticeViewModel.correct;
+    final isCorrect = status == WeekPracticeLessonViewModel.correct;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
       alignment: Alignment.center,

@@ -1,17 +1,16 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:nodyslexia/customwigdets/adjustable_text.dart';
 import 'package:nodyslexia/customwigdets/read_content_button.dart';
 import 'package:nodyslexia/modules/settings/text_settings.dart';
+import 'package:nodyslexia/modules/week_practice/practice_widgets/wp_lesson_viewmodel.dart';
 import 'package:nodyslexia/modules/week_practice/week_practice_viewmodel.dart';
-import 'package:nodyslexia/utils/tts_service.dart';
 import 'package:provider/provider.dart';
 
 class WeekPracticeSelectionWindow extends StatelessWidget {
   const WeekPracticeSelectionWindow({super.key});
 
   Widget _buildLessonCard(BuildContext context, int index) {
-    final viewModel = context.watch<WeekPracticeViewModel>();
+    final viewModel = context.read<WeekPracticeLessonViewModel>();
     final settings = context.watch<NokodoSettings>();
     final name = viewModel.lessonList[index].name;
     return Padding(
@@ -44,7 +43,10 @@ class WeekPracticeSelectionWindow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final viewModel = context.watch<WeekPracticeViewModel>();
+    final isLoading = context.select((WeekPracticeViewModel vm) => vm.isLoading);
+    final lessons = context.select(
+      (WeekPracticeLessonViewModel vm) => vm.lessonList,
+    );
     final settings = context.watch<NokodoSettings>();
     return Container(
       padding: const EdgeInsets.all(12.0),
@@ -61,7 +63,7 @@ class WeekPracticeSelectionWindow extends StatelessWidget {
           ),
         ],
       ),
-      child: viewModel.isLoading
+      child: isLoading
           ? const Center(child: CircularProgressIndicator())
           : Column(
         children: [
@@ -81,7 +83,7 @@ class WeekPracticeSelectionWindow extends StatelessWidget {
           Expanded(child: SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: List.generate(viewModel.lessonList.length,
+              children: List.generate(lessons.length,
                       (index) =>
                       _buildLessonCard(context, index)
               ),

@@ -1,19 +1,14 @@
-import 'dart:convert';
-
 import 'package:flutter/cupertino.dart';
 import 'package:nodyslexia/data/persistence.dart';
 import 'package:nodyslexia/data/repository_manager.dart';
 import 'package:nodyslexia/models/dictionary_entry.dart';
 import 'package:nodyslexia/models/lesson.dart';
-import 'package:nodyslexia/models/lesson_question.dart';
 import 'package:nodyslexia/modules/settings/text_settings.dart';
 import 'package:nodyslexia/utils/audio_recorder.dart';
 import 'package:nodyslexia/utils/tts_service.dart';
-import 'package:path/path.dart';
+import 'package:nodyslexia/modules/week_practice/practice_widgets/wp_lesson_viewmodel.dart';
 
 enum TtsMode { none, paragraph, all, selection }
-
-typedef QuestionAnswerState = ({int status, List<String> draft});
 
 class WeekPracticeViewModel extends ChangeNotifier {
   final RepoManager repoManager;
@@ -24,25 +19,18 @@ class WeekPracticeViewModel extends ChangeNotifier {
 
   final ScrollController scrollController = ScrollController();
 
-  final PageController pageController = PageController(keepPage: false);
-
-  // Per-question status
-  static const int undone = 0;
-  static const int correct = 1;
-  static const int incorrect = 2;
+  final WeekPracticeLessonViewModel lessonViewModel;
 
   String _unitName = "";
   String _displayContent = "";
   String _content = "abc";
   String _shortContent = "a";
   String _author = "a";
-  List<Lesson> _lessonList = [];
   bool _isLoading = true;
 
   String get unitName => _unitName;
   String get displayContent => _displayContent;
   String get author => _author;
-  List<Lesson> get lessonList => _lessonList;
   TtsMode _currentTtsMode = TtsMode.none;
   TtsMode get activeTtsMode =>
       ttsState == TtsState.playing ? _currentTtsMode : TtsMode.none;
@@ -69,19 +57,6 @@ class WeekPracticeViewModel extends ChangeNotifier {
   bool get isReadingHidden => _isReadingHidden;
   TtsState get ttsState => _ttsService.ttsState;
 
-  //Lesson stuffs
-  int _currentLessonIndex = -1;
-  int _currentQuestionIndex = 0;
-  List<LessonQuestion> _lessonQuestionList = [];
-
-
-  List<QuestionAnswerState> _answerList = [];
-  List<QuestionAnswerState> get answerList => _answerList;
-
-  int? get currentLessonIndex => _currentLessonIndex;
-  int get currentQuestionIndex => _currentQuestionIndex;
-  List<LessonQuestion> get lessonQuestionList => _lessonQuestionList;
-
   //Indicator
   bool _hasReadParagraph = false;
   bool _hasReadAll = false;
@@ -105,11 +80,14 @@ class WeekPracticeViewModel extends ChangeNotifier {
 
     try {
       Map<String, dynamic> jsonContent = await repoManager.getUnitDetail(unitId);
+      if (_isDisposed) return;
       _unitName = jsonContent["name"] as String;
       _content = jsonContent["readingContent"] as String;
       _shortContent = jsonContent["shortenedReadingContent"] as String;
       _author = jsonContent["author"] as String;
-      _lessonList = (jsonContent["lessons"] as List).map((map) => Lesson.fromMap(map)).toList();
+      lessonViewModel.setLessons(
+        (jsonContent["lessons"] as List).map((map) => Lesson.fromMap(map)).toList(),
+      );
 
       repoManager.trialLogger.startTrial(
         trialType: 'READING',
@@ -127,10 +105,12 @@ class WeekPracticeViewModel extends ChangeNotifier {
     } catch (e) {
       debugPrint("Error fetching lessons: $e");
     } finally {
-      _displayContent = _content;
-      _extractParagraphs(_displayContent);
-      _isLoading = false;
-      notifyListeners();
+      if (!_isDisposed) {
+        _displayContent = _content;
+        _extractParagraphs(_displayContent);
+        _isLoading = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -169,7 +149,7 @@ class WeekPracticeViewModel extends ChangeNotifier {
     required this._localDatabase,
     required this.audioRecorder,
     Map<String, dynamic>? customSettings,
-  }) {
+  }) : lessonViewModel = WeekPracticeLessonViewModel(repoManager.trialLogger) {
     scrollController.addListener(_onScroll);
     _fetchUnitContents(customSettings);
     _initializeTts();
@@ -473,117 +453,6 @@ class WeekPracticeViewModel extends ChangeNotifier {
     }
   }
 
-  // ===== Lesson =====
-
-  void selectLesson(int index) {
-    if (pageController.hasClients) pageController.jumpToPage(0);
-    _currentLessonIndex = index;
-    _currentQuestionIndex = 0;
-
-    final List<dynamic> lessonContent =
-    _lessonList[index].content['questions'];
-
-    _lessonQuestionList = lessonContent
-        .map((item) => LessonQuestion.fromMap(
-      Map<String, dynamic>.from(item),
-    ))
-        .toList();
-    _answerList = List.filled(
-      _lessonQuestionList.length,
-      (status: undone, draft: const <String>[]),
-    );
-
-    notifyListeners();
-  }
-
-  void quitLesson() {
-    _currentLessonIndex = -1;
-    _currentQuestionIndex = 0;
-    _lessonQuestionList = List.empty();
-    _answerList = List.empty();
-    notifyListeners();
-  }
-
-  void submitAnswer(List<String> inputs) {
-    if (_currentLessonIndex < 0 || _currentQuestionIndex >= _lessonQuestionList.length) return;
-    if (_answerList[_currentQuestionIndex].status == correct) return; // already passed
-
-    final question = _lessonQuestionList[_currentQuestionIndex];
-    _recordAnswer(
-      question,
-      inputs,
-      isCorrect: question.type == 5 || question.isCorrectAnswer(inputs),
-    );
-    notifyListeners();
-  }
-
-  void saveAnswerDraft(int index, List<String> draft) {
-    if (index != _currentQuestionIndex || index >= _answerList.length) return;
-    final status = _answerList[index].status;
-    if (status == correct) return;
-    _answerList[index] = (status: status, draft: List.unmodifiable(draft));
-  }
-
-  void _recordAnswer(
-    LessonQuestion question,
-    List<String> inputs, {
-    required bool isCorrect,
-  }) {
-    _answerList[_currentQuestionIndex] = (
-      status: isCorrect ? correct : incorrect,
-      draft: _answerList[_currentQuestionIndex].draft,
-    );
-
-    repoManager.trialLogger.logEvent(
-      eventType: isCorrect ? 'CORRECT' : 'INCORRECT',
-      eventCode: isCorrect ? 'correct' : 'incorrect',
-      payload: {'questionId': question.id, 'response': inputs},
-    );
-  }
-
-  void goToQuestion(int index) {
-    if (!pageController.hasClients ||
-        index < 0 ||
-        index >= _lessonQuestionList.length) {
-      return;
-    }
-    repoManager.trialLogger.logEvent(
-      eventType: "QUESTION_SWITCH",
-      eventCode: "qchange",
-      payload: {"from": currentQuestionIndex, "to": index},
-    );
-    pageController.animateToPage(
-      index,
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeOut,
-    );
-  }
-
-  void onQuestionPageChanged(int index) {
-    if (index == _currentQuestionIndex ||
-        index < 0 ||
-        index >= _lessonQuestionList.length) {
-      return;
-    }
-    _currentQuestionIndex = index;
-    repoManager.trialLogger.logEvent(
-      eventType: "STIMULUS_SHOWN",
-      eventCode: "shown",
-      payload: {
-        "questionId": lessonQuestionList[index].id,
-        "type": lessonQuestionList[index].type,
-        "question": lessonQuestionList[index].question,
-        "choices": lessonQuestionList[index].choices,
-        "correctAnswer": lessonQuestionList[index].answer,
-      },
-    );
-    notifyListeners();
-  }
-
-  int get correctCount => _answerList.where((answer) => answer.status == correct).length;
-  bool get isLessonCompleted =>
-      _answerList.isNotEmpty && correctCount == _answerList.length;
-
   String toggleSnackbarMessage() {
     _isMessageUpdated = false;
     notifyListeners();
@@ -595,7 +464,7 @@ class WeekPracticeViewModel extends ChangeNotifier {
     _isDisposed = true;
     repoManager.trialLogger.endTrial();
     scrollController.dispose();
-    pageController.dispose();
+    lessonViewModel.dispose();
     _ttsService.removeListener(_onTtsChanged);
     _ttsService.stop();
     super.dispose();
