@@ -640,7 +640,9 @@ class _CheckButton extends StatelessWidget {
         label: Padding(
           padding: EdgeInsets.symmetric(vertical: 12.0),
           child: Text('Kiểm tra', style: textTheme.displayMedium?.copyWith(
-            
+            color: enabled
+                ? Colors.white
+                : Colors.teal[700],
           )),
         ),
         style: ElevatedButton.styleFrom(

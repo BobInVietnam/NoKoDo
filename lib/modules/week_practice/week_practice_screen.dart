@@ -2,21 +2,46 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:nodyslexia/customwigdets/custom_app_bar.dart';
+import 'package:nodyslexia/customwigdets/dictionary_entry_display.dart';
+import 'package:nodyslexia/modules/settings/settings_screen.dart';
+import 'package:nodyslexia/modules/settings/settings_viewmodel.dart';
 import 'package:nodyslexia/modules/settings/text_settings.dart';
 import 'package:nodyslexia/modules/week_practice/practice_widgets/wp_practice_window.dart';
 import 'package:nodyslexia/modules/week_practice/practice_widgets/wp_reading_window.dart';
 import 'package:nodyslexia/modules/week_practice/practice_widgets/wp_selection_window.dart';
 import 'package:nodyslexia/modules/week_practice/week_practice_viewmodel.dart';
+import 'package:nodyslexia/utils/tts_service.dart';
 import 'package:provider/provider.dart';
 
-class WeekPracticeScreen extends StatelessWidget {
+class WeekPracticeScreen extends StatefulWidget {
   const WeekPracticeScreen({super.key});
 
   @override
+  State<WeekPracticeScreen> createState() => _WeekPracticeScreenState();
+}
+
+class _WeekPracticeScreenState extends State<WeekPracticeScreen> {
+  bool _showSettings = false;
+
+  @override
   Widget build(BuildContext context) {
+    return ChangeNotifierProvider(
+      create: (context) => SettingsViewModel(
+        settings: context.read<NokodoSettings>(),
+        ttsService: context.read<TtsService>(),
+      ),
+      child: Builder(builder: _buildScaffold),
+    );
+  }
+
+  Widget _buildScaffold(BuildContext context) {
     final viewModel = context.watch<WeekPracticeViewModel>();
 
     void onReturn(BuildContext context) {
+      if (_showSettings) {
+        setState(() => _showSettings = false);
+        return;
+      }
       final viewModel = context.read<WeekPracticeViewModel>();
       if (viewModel.currentLessonIndex != -1) {
         viewModel.quitLesson();
@@ -37,6 +62,7 @@ class WeekPracticeScreen extends StatelessWidget {
       appBar: CustomAppBar(
         title: viewModel.unitName,
         syncEnabled: false,
+        onSettingsToggled: (_) => setState(() => _showSettings = !_showSettings),
         onReturn: (context) => onReturn(context),
       ),
       body: SafeArea(
@@ -54,7 +80,7 @@ class WeekPracticeScreen extends StatelessWidget {
                         AnimatedContainer(
                           duration: const Duration(milliseconds: 300),
                           curve: Curves.easeInOut,
-                          width: viewModel.isReadingHidden
+                          width: viewModel.isReadingHidden && !_showSettings
                               ? 0
                               : constraints.maxWidth * 0.55,
                           child: ClipRect(
@@ -69,20 +95,35 @@ class WeekPracticeScreen extends StatelessWidget {
                         Expanded(
                           child: Padding(
                             padding: const EdgeInsets.all(16),
-                            child: viewModel.currentLessonIndex != -1
-                                ? PageView.builder(
-                                    key: ValueKey(viewModel.currentLessonIndex),
-                                    controller: viewModel.pageController,
-                                    physics: const NeverScrollableScrollPhysics(),
-                                    itemCount: viewModel.lessonQuestionList.length,
-                                    onPageChanged: viewModel.onQuestionPageChanged,
-                                    itemBuilder: (context, index) =>
-                                        WeekPracticeWindow(
-                                          question: viewModel.lessonQuestionList[index],
-                                          questionIndex: index,
-                                        ),
-                                  )
-                                : WeekPracticeSelectionWindow(),
+                            child: IndexedStack(
+                              index: _showSettings ? 1 : 0,
+                              sizing: StackFit.expand,
+                              children: [
+                                ExcludeFocus(
+                                  excluding: _showSettings,
+                                  child: viewModel.currentLessonIndex != -1
+                                      ? PageView.builder(
+                                          key: ValueKey(viewModel.currentLessonIndex),
+                                          controller: viewModel.pageController,
+                                          physics: const NeverScrollableScrollPhysics(),
+                                          itemCount: viewModel.lessonQuestionList.length,
+                                          onPageChanged: viewModel.onQuestionPageChanged,
+                                          itemBuilder: (context, index) =>
+                                              WeekPracticeWindow(
+                                                question: viewModel.lessonQuestionList[index],
+                                                questionIndex: index,
+                                              ),
+                                        )
+                                      : WeekPracticeSelectionWindow(),
+                                ),
+                                if (_showSettings)
+                                  SettingsControls(
+                                    additionalSection: _ReadingSupport(
+                                      viewModel: viewModel,
+                                    ),
+                                  ),
+                              ],
+                            ),
                           ),
                         ),
                       ],
@@ -95,13 +136,18 @@ class WeekPracticeScreen extends StatelessWidget {
                 children: [
                   Expanded(
                     flex: 11,
-                    child: _ReadingControls(viewModel: viewModel),
+                    child: _ReadingControls(
+                      viewModel: viewModel,
+                      showSettings: _showSettings,
+                    ),
                   ),
                   Expanded(
                     flex: 9,
-                    child: viewModel.lessonQuestionList.isEmpty
-                        ? const SizedBox.shrink()
-                        : _QuestionNavigation(viewModel: viewModel),
+                    child: _showSettings
+                        ? const Center(child: RestorePreferredSettingsButton())
+                        : viewModel.lessonQuestionList.isEmpty
+                            ? const SizedBox.shrink()
+                            : _QuestionNavigation(viewModel: viewModel),
                   ),
                 ],
               ),
@@ -113,13 +159,155 @@ class WeekPracticeScreen extends StatelessWidget {
   }
 }
 
-class _ReadingControls extends StatelessWidget {
-  const _ReadingControls({required this.viewModel});
+class _ReadingSupport extends StatelessWidget {
+  const _ReadingSupport({required this.viewModel});
 
   final WeekPracticeViewModel viewModel;
 
   @override
   Widget build(BuildContext context) {
+    final settings = context.watch<NokodoSettings>();
+    final textTheme = Theme.of(context).textTheme;
+    final canRead = !viewModel.isLoading && viewModel.paragraphs.isNotEmpty;
+    final hasSelection = canRead &&
+        (viewModel.currentSelection?.trim().isNotEmpty ?? false);
+    final isHighlighted = viewModel.isSelectionHighlighted(settings);
+    final ttsMode = viewModel.activeTtsMode;
+    const backgroundColor = Colors.white;
+
+    Widget button(
+      String label,
+      IconData icon,
+      VoidCallback? onPressed, {
+      bool highlighted = false,
+    }) {
+      return ElevatedButton(
+        onPressed: onPressed,
+        style: ElevatedButton.styleFrom(
+          elevation: 3,
+          backgroundColor: highlighted
+              ? Color.alphaBlend(
+                  Colors.teal.withValues(alpha: 0.18),
+                  backgroundColor,
+                )
+              : backgroundColor,
+          disabledBackgroundColor: backgroundColor,
+          foregroundColor: Colors.black,
+          disabledForegroundColor: Colors.black,
+          padding: const EdgeInsets.all(16),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: const BorderSide(color: Colors.teal, width: 4),
+          ),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 36),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(label, style: textTheme.displayMedium),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Hỗ trợ đọc',
+          style: textTheme.displayMedium!.copyWith(
+            fontSize: 36,
+            color: Colors.teal[800],
+          ),
+        ),
+        const SizedBox(height: 15),
+        Text('Toàn văn bản', style: textTheme.displayMedium),
+        const SizedBox(height: 8),
+        button(
+          viewModel.isSimplified ? 'Hiện bản đầy đủ' : 'Hiện bản rút gọn',
+          viewModel.isSimplified ? Icons.expand : Icons.compress,
+          viewModel.isLoading ? null : viewModel.toggleSimplify,
+          highlighted: viewModel.isSimplified,
+        ),
+        const SizedBox(height: 8),
+        button(
+          viewModel.areParagraphsMerged ? 'Tách đoạn' : 'Gộp đoạn',
+          viewModel.areParagraphsMerged ? Icons.view_agenda : Icons.subject,
+          viewModel.isLoading ? null : viewModel.toggleParagraphLayout,
+          highlighted: viewModel.areParagraphsMerged,
+        ),
+        const SizedBox(height: 8),
+        button(
+          ttsMode == TtsMode.all ? 'Dừng đọc toàn bài' : 'Đọc toàn bài',
+          ttsMode == TtsMode.all ? Icons.stop : Icons.volume_up,
+          canRead ? viewModel.toggleTtsAll : null,
+          highlighted: ttsMode == TtsMode.all,
+        ),
+        const SizedBox(height: 8),
+        button(
+          ttsMode == TtsMode.paragraph
+              ? 'Dừng đọc đoạn'
+              : 'Đọc đoạn hiện tại',
+          ttsMode == TtsMode.paragraph ? Icons.stop : Icons.volume_down,
+          canRead ? viewModel.toggleTtsParagraph : null,
+          highlighted: ttsMode == TtsMode.paragraph,
+        ),
+        const SizedBox(height: 15),
+        Text('Đoạn được lựa chọn', style: textTheme.displayMedium),
+        const SizedBox(height: 8),
+        Text(
+          'Hãy bấm và giữ trong đoạn văn và di tay để lựa chọn cụm từ nhé',
+          style: textTheme.bodyMedium,
+        ),
+        const SizedBox(height: 8),
+        button(
+          ttsMode == TtsMode.selection ? 'Dừng đọc cụm từ' : 'Đọc cụm từ',
+          ttsMode == TtsMode.selection ? Icons.stop : Icons.volume_down,
+          hasSelection ? viewModel.toggleTtsSelection : null,
+          highlighted: ttsMode == TtsMode.selection,
+        ),
+        const SizedBox(height: 8),
+        button(
+          'Tra nghĩa',
+          Icons.search,
+          hasSelection
+              ? () async {
+                  final dictionaryEntry = await viewModel.getWordDefinition();
+                  if (!context.mounted) return;
+                  DictionaryDetailDialog.show(
+                    context,
+                    dictionaryEntry,
+                    viewModel.ttsService,
+                  );
+                }
+              : null,
+        ),
+        const SizedBox(height: 8),
+        button(
+          isHighlighted ? 'Bỏ tô sáng' : 'Tô sáng',
+          isHighlighted ? Icons.format_clear : Icons.draw,
+          hasSelection
+              ? () => viewModel.toggleSelectionHighlight(settings)
+              : null,
+          highlighted: isHighlighted,
+        ),
+      ],
+    );
+  }
+}
+
+class _ReadingControls extends StatelessWidget {
+  const _ReadingControls({required this.viewModel, required this.showSettings});
+
+  final bool showSettings;
+
+  final WeekPracticeViewModel viewModel;
+
+  @override
+  Widget build(BuildContext context) {
+    final isReadingHidden = viewModel.isReadingHidden && !showSettings;
     final isRecording = viewModel.audioRecorder.isRecording;
     final canRead = !viewModel.isLoading && viewModel.paragraphs.isNotEmpty;
     final isReadingParagraph = viewModel.activeTtsMode == TtsMode.paragraph;
@@ -159,31 +347,9 @@ class _ReadingControls extends StatelessWidget {
       runSpacing: 4,
       children: [
         button(
-          viewModel.isReadingHidden ? 'Hiện bài đọc' : 'Ẩn bài đọc',
-          viewModel.isReadingHidden ? Icons.menu_open : Icons.hide_image,
-          viewModel.toggleHideReading,
-        ),
-        button(
-          viewModel.areParagraphsMerged ? 'Tách đoạn' : 'Gộp đoạn',
-          viewModel.areParagraphsMerged ? Icons.view_agenda : Icons.subject,
-          viewModel.isLoading ? null : viewModel.toggleParagraphLayout,
-        ),
-        button(
-          viewModel.isSimplified ? 'Hiện bản đầy đủ' : 'Hiện bản rút gọn',
-          viewModel.isSimplified ? Icons.expand : Icons.compress,
-          viewModel.isLoading ? null : viewModel.toggleSimplify,
-        ),
-        button(
-          isReadingParagraph ? 'Dừng đọc đoạn' : 'Đọc đoạn đã chọn',
-          isReadingParagraph ? Icons.stop : Icons.volume_up,
-          canRead ? viewModel.toggleTtsParagraph : null,
-          isActive: isReadingParagraph,
-        ),
-        button(
-          isReadingAll ? 'Dừng đọc toàn bài' : 'Đọc toàn bài',
-          isReadingAll ? Icons.stop : Icons.record_voice_over,
-          canRead ? viewModel.toggleTtsAll : null,
-          isActive: isReadingAll,
+          isReadingHidden ? 'Hiện bài đọc' : 'Ẩn bài đọc',
+          isReadingHidden ? Icons.menu_open : Icons.hide_image,
+          showSettings ? null : viewModel.toggleHideReading,
         ),
         Row(
           mainAxisSize: MainAxisSize.min,

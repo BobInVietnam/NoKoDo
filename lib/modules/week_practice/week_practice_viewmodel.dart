@@ -3,8 +3,10 @@ import 'dart:convert';
 import 'package:flutter/cupertino.dart';
 import 'package:nodyslexia/data/persistence.dart';
 import 'package:nodyslexia/data/repository_manager.dart';
+import 'package:nodyslexia/models/dictionary_entry.dart';
 import 'package:nodyslexia/models/lesson.dart';
 import 'package:nodyslexia/models/lesson_question.dart';
+import 'package:nodyslexia/modules/settings/text_settings.dart';
 import 'package:nodyslexia/utils/audio_recorder.dart';
 import 'package:nodyslexia/utils/tts_service.dart';
 import 'package:path/path.dart';
@@ -373,6 +375,44 @@ class WeekPracticeViewModel extends ChangeNotifier {
     }
   }
 
+  TtsService get ttsService => _ttsService;
+
+  bool isSelectionHighlighted(NokodoSettings settings) {
+    return settings.highlights.contains(_currentSelection?.trim());
+  }
+
+  Future<DictionaryEntry?> getWordDefinition() async {
+    final text = _currentSelection?.trim();
+    if (text == null || text.isEmpty) return null;
+
+    final entry = await _localDatabase.getDictionaryEntryByWord(
+      text.toLowerCase(),
+    );
+    repoManager.trialLogger.logEvent(
+      eventType: 'DICTIONARY_LOOKUP',
+      eventCode: 'dictlookup',
+      payload: {'content': text, 'success': entry != null},
+    );
+    return entry;
+  }
+
+  Future<void> toggleSelectionHighlight(NokodoSettings settings) async {
+    final text = _currentSelection?.trim();
+    if (text == null || text.isEmpty) return;
+
+    final wasHighlighted = isSelectionHighlighted(settings);
+    if (wasHighlighted) {
+      await settings.removeHighlight(_localDatabase, text);
+    } else {
+      await settings.addHighlight(_localDatabase, text);
+    }
+    repoManager.trialLogger.logEvent(
+      eventType: wasHighlighted ? 'UNHIGHLIGHT_TEXT' : 'HIGHLIGHT_TEXT',
+      eventCode: wasHighlighted ? 'unhighlight' : 'highlight',
+      payload: {'content': text},
+    );
+  }
+
   void updateSelection(String? selection, int offset) {
     if (selection == null) {
       if (ttsState == TtsState.playing) {
@@ -507,6 +547,11 @@ class WeekPracticeViewModel extends ChangeNotifier {
         index >= _lessonQuestionList.length) {
       return;
     }
+    repoManager.trialLogger.logEvent(
+      eventType: "QUESTION_SWITCH",
+      eventCode: "qchange",
+      payload: {"from": currentQuestionIndex, "to": index},
+    );
     pageController.animateToPage(
       index,
       duration: const Duration(milliseconds: 300),
@@ -521,6 +566,17 @@ class WeekPracticeViewModel extends ChangeNotifier {
       return;
     }
     _currentQuestionIndex = index;
+    repoManager.trialLogger.logEvent(
+      eventType: "STIMULUS_SHOWN",
+      eventCode: "shown",
+      payload: {
+        "questionId": lessonQuestionList[index].id,
+        "type": lessonQuestionList[index].type,
+        "question": lessonQuestionList[index].question,
+        "choices": lessonQuestionList[index].choices,
+        "correctAnswer": lessonQuestionList[index].answer,
+      },
+    );
     notifyListeners();
   }
 

@@ -48,12 +48,31 @@ Future<void> main() async {
   );
 }
 
+class _FadingScrollbarBehavior extends MaterialScrollBehavior {
+  const _FadingScrollbarBehavior();
+
+  @override
+  Widget buildScrollbar(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return RawScrollbar(
+      controller: details.controller,
+      thumbVisibility: false,
+      interactive: false,
+      child: child,
+    );
+  }
+}
+
 class NokodoApp extends StatelessWidget {
   const NokodoApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      scrollBehavior: const _FadingScrollbarBehavior(),
       title: 'Nokodo',
       theme: ThemeData(
         primarySwatch: Colors.teal,
@@ -143,6 +162,7 @@ class TestNokodoApp extends StatelessWidget {
     // Ensuring the entire app uses the Galindo font as a base could be done here,
     // or applied specifically where needed. For the title, we'll apply it directly.
     return MaterialApp(
+      scrollBehavior: const _FadingScrollbarBehavior(),
       title: 'Nokodo',
       theme: ThemeData(
         primarySwatch: Colors.teal,
