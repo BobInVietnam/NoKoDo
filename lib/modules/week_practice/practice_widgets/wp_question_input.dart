@@ -7,6 +7,7 @@ import 'package:nodyslexia/customwigdets/read_content_button.dart';
 import 'package:nodyslexia/models/lesson_question.dart';
 import 'package:nodyslexia/modules/settings/text_settings.dart';
 import 'package:nodyslexia/modules/week_practice/practice_widgets/wp_lesson_viewmodel.dart';
+import 'package:nodyslexia/modules/week_practice/week_practice_viewmodel.dart';
 import 'package:provider/provider.dart';
 
 /// Input widget for the question's type + check button + result banner.
@@ -74,8 +75,14 @@ class QuestionInputSection extends StatelessWidget {
         onDraftChanged: saveDraft,
         onSubmit: submit,
       ),
+      4 => _PassageSelectionInput(
+        locked: locked,
+        draft: draft,
+        onDraftChanged: saveDraft,
+        onSubmit: submit,
+      ),
       5 => _ConfirmInput(locked: locked, onSubmit: submit),
-      _ => const _PlaceholderInput(), // type 4: to be updated
+      _ => const _PlaceholderInput(),
     };
 
     return Column(
@@ -524,7 +531,83 @@ class _ConfirmInput extends StatelessWidget {
   }
 }
 
-// ───────────────────────────── Type 4: placeholder ─────────────────────────────
+// ───────────────────────────── Type 4: passage selection ─────────────────────────────
+
+class _PassageSelectionInput extends StatefulWidget {
+  const _PassageSelectionInput({
+    required this.locked,
+    required this.draft,
+    required this.onDraftChanged,
+    required this.onSubmit,
+  });
+
+  final bool locked;
+  final List<String> draft;
+  final ValueChanged<List<String>> onDraftChanged;
+  final ValueChanged<List<String>> onSubmit;
+
+  @override
+  State<_PassageSelectionInput> createState() => _PassageSelectionInputState();
+}
+
+class _PassageSelectionInputState extends State<_PassageSelectionInput> {
+  late final List<String> _words = List.of(widget.draft);
+
+  void _addWord(String word) {
+    setState(() => _words.add(word));
+    widget.onDraftChanged(_words);
+  }
+
+  void _removeWord(int index) {
+    setState(() => _words.removeAt(index));
+    widget.onDraftChanged(_words);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final selection = context.select(
+      (WeekPracticeViewModel viewModel) => viewModel.currentSelection?.trim(),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var index = 0; index < _words.length; index++)
+          Row(
+            children: [
+              Expanded(
+                child: Center(child: AdjustableText(_words[index]))
+              ),
+              ReadContentButton(title: _words[index]),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  shape: const CircleBorder(),
+                  padding: const EdgeInsets.all(12),
+                  backgroundColor: Colors.grey[300],
+                  foregroundColor: Colors.black54,
+                  elevation: 2, // Minor shadow adjustment matching ReadingScreen layouts
+                ),
+                onPressed: widget.locked ? null : () => _removeWord(index),
+                child: const Icon(Icons.delete_outline, size: 36),
+              ),
+            ],
+          ),
+        TextFieldTapRegion(
+          child: ElevatedButton(
+            onPressed: widget.locked || selection == null || selection.isEmpty
+                ? null
+                : () => _addWord(selection),
+            child: const Text('Chọn'),
+          ),
+        ),
+        _CheckButton(
+          enabled: !widget.locked && _words.isNotEmpty,
+          onPressed: () => widget.onSubmit(List.of(_words)),
+        ),
+      ],
+    );
+  }
+}
 
 class _PlaceholderInput extends StatelessWidget {
   const _PlaceholderInput();

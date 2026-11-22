@@ -39,7 +39,7 @@ class WeekPracticeWindow extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: Center(child: AdjustableText(question.question)),
+                  child: Center(child: AdjustableText(question.question, textAlign: TextAlign.center)),
                 ),
                 ReadContentButton(title: question.question),
               ],

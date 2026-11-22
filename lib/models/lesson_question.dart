@@ -35,6 +35,12 @@ class LessonQuestion {
       case 3: // match: inputs[i] = right-column item chosen for left item i
         final half = expected.length ~/ 2;
         return listEquals(inputs, expected.sublist(half));
+      case 4: // passage selection: same words in any order
+        final selectedWords = inputs.map((word) => word.trim().toLowerCase()).toList()
+          ..sort();
+        final expectedWords = expected.map((word) => word.trim().toLowerCase()).toList()
+          ..sort();
+        return listEquals(selectedWords, expectedWords);
       case 5: // prompt: doesn't need answer
         return true;
       default:

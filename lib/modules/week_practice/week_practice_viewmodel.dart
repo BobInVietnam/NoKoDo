@@ -43,7 +43,7 @@ class WeekPracticeViewModel extends ChangeNotifier {
   List<String> _paragraphs = List.empty();
   int _selectedParagraphIndex = 0;
   bool _isSimplified = false;
-  bool _areParagraphsMerged = false;
+  bool _areParagraphsMerged = true;
   String? _currentSelection;
   bool _isReadingHidden = false;
 
