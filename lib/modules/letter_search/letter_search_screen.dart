@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:nodyslexia/customwigdets/return_button.dart';
-import 'package:nodyslexia/customwigdets/settings_button.dart';
+import 'package:nodyslexia/customwigdets/custom_app_bar.dart';
 import 'package:nodyslexia/modules/letter_search/letter_search_viewmodel.dart';
 import 'package:provider/provider.dart';
 
@@ -97,6 +96,23 @@ class _LetterSearchScreenState extends State<LetterSearchScreen>
         }
       },
       child: Scaffold(
+        appBar: CustomAppBar(title: 'Tìm chữ cái',
+          onReturn: (context) async {
+            final canDirectPop =
+                viewModel.currentState != GameState.IN_PROGRESS &&
+                viewModel.currentState != GameState.COUNTDOWN;
+            if (canDirectPop) {
+              Navigator.pop(context);
+            } else {
+              final shouldPop = await _showExitConfirmation(
+                context,
+              );
+              if (shouldPop && context.mounted) {
+                Navigator.pop(context);
+              }
+            }
+          },
+        ),
         backgroundColor: Colors.teal.shade50,
         body: SafeArea(
           child: Column(
@@ -144,26 +160,9 @@ class _LetterSearchScreenState extends State<LetterSearchScreen>
                   horizontal: 24.0,
                 ),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    ReturnButton(
-                      onReturn: (context) async {
-                        // Triggers the pop check manually since ReturnButton pops explicitly
-                        final canDirectPop =
-                            viewModel.currentState != GameState.IN_PROGRESS &&
-                            viewModel.currentState != GameState.COUNTDOWN;
-                        if (canDirectPop) {
-                          Navigator.pop(context);
-                        } else {
-                          final shouldPop = await _showExitConfirmation(
-                            context,
-                          );
-                          if (shouldPop && context.mounted) {
-                            Navigator.pop(context);
-                          }
-                        }
-                      },
-                    ),
+
                     viewModel.currentState == GameState.IN_PROGRESS
                         ? ElevatedButton.icon(
                           onPressed:
@@ -179,7 +178,7 @@ class _LetterSearchScreenState extends State<LetterSearchScreen>
                           label: const Text("Gợi ý"),
                         )
                         : Container(),
-                    SettingButton(),
+
                   ],
                 ),
               ),

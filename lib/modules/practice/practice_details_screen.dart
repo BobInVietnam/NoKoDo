@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:nodyslexia/customwigdets/return_button.dart';
-import 'package:nodyslexia/customwigdets/settings_button.dart';
+import 'package:nodyslexia/customwigdets/custom_app_bar.dart';
 import 'package:nodyslexia/modules/practice/practice_details_viewmodel.dart';
 import 'package:provider/provider.dart';
 
@@ -14,6 +13,7 @@ class PracticeDetailsScreen extends StatelessWidget {
     final lesson = viewModel.lesson;
 
     return Scaffold(
+      appBar: CustomAppBar(title: 'Chi tiết bài luyện tập'),
       body: SafeArea(
         child: Column(
           children: <Widget>[
@@ -70,16 +70,7 @@ class PracticeDetailsScreen extends StatelessWidget {
                 ],
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                vertical: 16.0,
-                horizontal: 24.0,
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: <Widget>[ReturnButton(), SettingButton()],
-              ),
-            ),
+
           ],
         ),
       ),

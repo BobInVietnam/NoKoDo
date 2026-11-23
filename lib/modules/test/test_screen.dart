@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:nodyslexia/customwigdets/adjustable_text.dart';
-import 'package:nodyslexia/customwigdets/return_button.dart';
-import 'package:nodyslexia/customwigdets/settings_button.dart';
+import 'package:nodyslexia/customwigdets/custom_app_bar.dart';
 import 'package:nodyslexia/models/test.dart';
 import 'package:nodyslexia/modules/settings/text_settings.dart';
 import 'package:nodyslexia/modules/test/test_viewmodel.dart';
@@ -204,6 +203,18 @@ class TestScreen extends StatelessWidget {
         }
       },
       child: Scaffold(
+        appBar: CustomAppBar(title: 'Bài kiểm tra',
+          syncEnabled: false,
+          onReturn: (ctx) async {
+            final shouldPop = await _showExitConfirmationDialog(
+              context,
+              viewModel,
+            );
+            if (shouldPop && context.mounted) {
+              Navigator.of(context).pop();
+            }
+          },
+        ),
         backgroundColor: Colors.grey[200],
         body: SafeArea(
           child: Column(
@@ -568,24 +579,14 @@ class TestScreen extends StatelessWidget {
           ),
           // Bottom Buttons
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              ReturnButton(
-                onReturn: (ctx) async {
-                  final shouldPop = await _showExitConfirmationDialog(
-                    context,
-                    viewModel,
-                  );
-                  if (shouldPop && context.mounted) {
-                    Navigator.of(context).pop();
-                  }
-                },
-              ),
+
               ElevatedButton(
                 onPressed: () => _submitTest(context, viewModel),
                 child: Text("Nộp bài", style: const TextStyle(fontSize: 20)),
               ),
-              SettingButton(syncEnabled: false)
+
             ],
           ),
         ],

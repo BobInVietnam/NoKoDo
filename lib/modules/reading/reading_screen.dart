@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:nodyslexia/customwigdets/dictionary_entry_display.dart';
 import 'package:provider/provider.dart';
 import 'package:nodyslexia/customwigdets/adjustable_text.dart';
-import 'package:nodyslexia/customwigdets/return_button.dart';
-import 'package:nodyslexia/customwigdets/settings_button.dart';
+import 'package:nodyslexia/customwigdets/custom_app_bar.dart';
 import 'package:nodyslexia/utils/tts_service.dart';
 import 'package:nodyslexia/modules/reading/reading_viewmodel.dart';
 import 'package:nodyslexia/modules/settings/text_settings.dart';
@@ -79,6 +78,24 @@ class _ReadingScreenState extends State<ReadingScreen> {
         }
       },
       child: Scaffold(
+        appBar: CustomAppBar(title: 'Đọc văn bản',
+          syncEnabled: false,
+          onReturn: (context) {
+            NokodoSettings settings =
+                context.read<NokodoSettings>();
+            Map<String, dynamic> customSettings =
+                settings.toMap();
+            viewModel.repoManager.sendCustomSettings(
+              viewModel.lessonId,
+              customSettings,
+            );
+            settings.updateFromMap(
+              viewModel.repoManager.currentStudent!.settings,
+            );
+            viewModel.repoManager.sendHighlightList();
+            Navigator.pop(context);
+          },
+        ),
         body: SafeArea(
           child: Column(
             children: <Widget>[
@@ -275,23 +292,7 @@ class _ReadingScreenState extends State<ReadingScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: <Widget>[
-                        ReturnButton(
-                          onReturn: (context) {
-                            NokodoSettings settings =
-                                context.read<NokodoSettings>();
-                            Map<String, dynamic> customSettings =
-                                settings.toMap();
-                            viewModel.repoManager.sendCustomSettings(
-                              viewModel.lessonId,
-                              customSettings,
-                            );
-                            settings.updateFromMap(
-                              viewModel.repoManager.currentStudent!.settings,
-                            );
-                            viewModel.repoManager.sendHighlightList();
-                            Navigator.pop(context);
-                          },
-                        ),
+
                         ElevatedButton.icon(
                           icon: Icon(
                             viewModel.ttsState == TtsState.playing &&
@@ -400,7 +401,7 @@ class _ReadingScreenState extends State<ReadingScreen> {
                             ),
                           ),
                         ),
-                        SettingButton(syncEnabled: false),
+
                       ],
                     ),
                   ],

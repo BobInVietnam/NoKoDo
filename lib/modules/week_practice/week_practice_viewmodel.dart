@@ -361,8 +361,8 @@ class WeekPracticeViewModel extends ChangeNotifier {
     return settings.highlights.contains(_currentSelection?.trim());
   }
 
-  Future<DictionaryEntry?> getWordDefinition() async {
-    final text = _currentSelection?.trim();
+  Future<DictionaryEntry?> getWordDefinition({String? selection}) async {
+    final text = (selection ?? _currentSelection)?.trim();
     if (text == null || text.isEmpty) return null;
 
     final entry = await _localDatabase.getDictionaryEntryByWord(

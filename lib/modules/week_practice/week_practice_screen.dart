@@ -23,6 +23,14 @@ class WeekPracticeScreen extends StatefulWidget {
 
 class _WeekPracticeScreenState extends State<WeekPracticeScreen> {
   bool _showSettings = false;
+  String? _questionSelection;
+
+  void _updateQuestionSelection(String? text) {
+    final trimmed = text?.trim();
+    final selection = trimmed == null || trimmed.isEmpty ? null : trimmed;
+    if (_questionSelection == selection) return;
+    setState(() => _questionSelection = selection);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -53,6 +61,7 @@ class _WeekPracticeScreenState extends State<WeekPracticeScreen> {
       final viewModel = context.read<WeekPracticeViewModel>();
       final lessonViewModel = context.read<WeekPracticeLessonViewModel>();
       if (lessonViewModel.currentLessonIndex != -1) {
+        _updateQuestionSelection(null);
         lessonViewModel.quitLesson();
       } else {
         NokodoSettings settings = context.read<NokodoSettings>();
@@ -71,7 +80,10 @@ class _WeekPracticeScreenState extends State<WeekPracticeScreen> {
       appBar: CustomAppBar(
         title: viewModel.unitName,
         syncEnabled: false,
-        onSettingsToggled: (_) => setState(() => _showSettings = !_showSettings),
+        onSettingsToggled: (_) => setState(() {
+          _showSettings = !_showSettings;
+          _questionSelection = null;
+        }),
         onReturn: (context) => onReturn(context),
       ),
       body: SafeArea(
@@ -118,11 +130,20 @@ class _WeekPracticeScreenState extends State<WeekPracticeScreen> {
                                               controller: lessonViewModel.pageController,
                                               physics: const NeverScrollableScrollPhysics(),
                                               itemCount: lessonViewModel.lessonQuestionList.length,
-                                              onPageChanged: lessonViewModel.onQuestionPageChanged,
+                                              onPageChanged: (index) {
+                                                _updateQuestionSelection(null);
+                                                lessonViewModel.onQuestionPageChanged(index);
+                                              },
                                               itemBuilder: (context, index) =>
                                                   WeekPracticeWindow(
                                                     question: lessonViewModel.lessonQuestionList[index],
                                                     questionIndex: index,
+                                                    onTextSelected: (text) {
+                                                      if (!_showSettings &&
+                                                          index == lessonViewModel.currentQuestionIndex) {
+                                                        _updateQuestionSelection(text);
+                                                      }
+                                                    },
                                                   ),
                                             )
                                           : WeekPracticeSelectionWindow(),
@@ -152,6 +173,7 @@ class _WeekPracticeScreenState extends State<WeekPracticeScreen> {
                     child: _ReadingControls(
                       viewModel: viewModel,
                       showSettings: _showSettings,
+                      questionSelection: _questionSelection,
                     ),
                   ),
                   Expanded(
@@ -173,6 +195,16 @@ class _WeekPracticeScreenState extends State<WeekPracticeScreen> {
       ),
     );
   }
+}
+
+Future<void> _showDefinition(
+  BuildContext context,
+  WeekPracticeViewModel viewModel,
+  String selection,
+) async {
+  final entry = await viewModel.getWordDefinition(selection: selection);
+  if (!context.mounted) return;
+  DictionaryDetailDialog.show(context, entry, viewModel.ttsService);
 }
 
 class _ReadingSupport extends StatelessWidget {
@@ -289,15 +321,7 @@ class _ReadingSupport extends StatelessWidget {
           'Tra nghĩa',
           Icons.search,
           hasSelection
-              ? () async {
-                  final dictionaryEntry = await viewModel.getWordDefinition();
-                  if (!context.mounted) return;
-                  DictionaryDetailDialog.show(
-                    context,
-                    dictionaryEntry,
-                    viewModel.ttsService,
-                  );
-                }
+              ? () => _showDefinition(context, viewModel, viewModel.currentSelection!)
               : null,
         ),
         const SizedBox(height: 8),
@@ -315,7 +339,13 @@ class _ReadingSupport extends StatelessWidget {
 }
 
 class _ReadingControls extends StatelessWidget {
-  const _ReadingControls({required this.viewModel, required this.showSettings});
+  const _ReadingControls({
+    required this.viewModel,
+    required this.showSettings,
+    required this.questionSelection,
+  });
+
+  final String? questionSelection;
 
   final bool showSettings;
 
@@ -326,9 +356,10 @@ class _ReadingControls extends StatelessWidget {
     final isReadingHidden = viewModel.isReadingHidden && !showSettings;
     final isRecording = viewModel.audioRecorder.isRecording;
     final hasHint = context.select((WeekPracticeLessonViewModel vm) => vm.hasHint);
-    final canRead = !viewModel.isLoading && viewModel.paragraphs.isNotEmpty;
-    final isReadingParagraph = viewModel.activeTtsMode == TtsMode.paragraph;
-    final isReadingAll = viewModel.activeTtsMode == TtsMode.all;
+    final selection = questionSelection ??
+        (isReadingHidden || viewModel.isLoading
+            ? null
+            : viewModel.currentSelection?.trim());
     final buttonStyle = ElevatedButton.styleFrom(
       shape: const CircleBorder(),
       padding: const EdgeInsets.all(12),
@@ -372,6 +403,13 @@ class _ReadingControls extends StatelessWidget {
           'Gợi ý',
           Icons.lightbulb_outline,
           hasHint ? context.read<WeekPracticeLessonViewModel>().revealHint : null,
+        ),
+        button(
+          'Giải nghĩa',
+          Icons.search,
+          selection == null || selection.isEmpty
+              ? null
+              : () => _showDefinition(context, viewModel, selection),
         ),
         Row(
           mainAxisSize: MainAxisSize.min,

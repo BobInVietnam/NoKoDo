@@ -2,8 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:nodyslexia/data/repository_manager.dart';
 import 'package:provider/provider.dart';
-import 'package:nodyslexia/customwigdets/return_button.dart';
-import 'package:nodyslexia/customwigdets/settings_button.dart';
+import 'package:nodyslexia/customwigdets/custom_app_bar.dart';
 
 // Import your ViewModel
 import 'package:nodyslexia/modules/editing/editing_viewmodel.dart';
@@ -300,6 +299,28 @@ class EditingScreen extends StatelessWidget {
         }
       },
       child: Scaffold(
+        appBar: CustomAppBar(title: 'Chỉnh sửa văn bản',
+          onReturn: (context) async {
+            if (viewModel.hasUnsavedChanges) {
+              final shouldPop = await _showExitConfirmation(
+                context,
+              );
+              if (shouldPop && context.mounted) {
+                final updatedFile =
+                    await viewModel.getUpdatedFile();
+                if (context.mounted) {
+                  Navigator.pop(context, updatedFile);
+                }
+              }
+            } else {
+              final updatedFile =
+                  await viewModel.getUpdatedFile();
+              if (context.mounted) {
+                Navigator.pop(context, updatedFile);
+              }
+            }
+          },
+        ),
         // Matching the clean layout background of ReadingScreen
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: SafeArea(
@@ -399,28 +420,7 @@ class EditingScreen extends StatelessWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: <Widget>[
-                        ReturnButton(
-                          onReturn: (context) async {
-                            if (viewModel.hasUnsavedChanges) {
-                              final shouldPop = await _showExitConfirmation(
-                                context,
-                              );
-                              if (shouldPop && context.mounted) {
-                                final updatedFile =
-                                    await viewModel.getUpdatedFile();
-                                if (context.mounted) {
-                                  Navigator.pop(context, updatedFile);
-                                }
-                              }
-                            } else {
-                              final updatedFile =
-                                  await viewModel.getUpdatedFile();
-                              if (context.mounted) {
-                                Navigator.pop(context, updatedFile);
-                              }
-                            }
-                          },
-                        ),
+
                         ElevatedButton.icon(
                           icon: const Icon(Icons.restore),
                           label: Text(isSmall ? "" : 'Trở về ban đầu'),
@@ -504,7 +504,7 @@ class EditingScreen extends StatelessWidget {
                           label: Text(isSmall ? "" : 'Lưu trên hệ thống'),
                           onPressed: () => _showSaveToServerDialog(context, viewModel),
                         ),
-                        SettingButton(),
+
                       ],
                     ),
                   ],

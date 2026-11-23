@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:nodyslexia/customwigdets/menu_button.dart';
-import 'package:nodyslexia/customwigdets/return_button.dart';
+import 'package:nodyslexia/customwigdets/custom_app_bar.dart';
 import 'package:nodyslexia/modules/practice/unit/unit_selection_screen.dart';
 import 'package:provider/provider.dart';
 
@@ -23,8 +23,6 @@ class LessonOrCategoryScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-
     final buttons = <Widget>[
       MenuButton(
         icon: Icons.topic_outlined,
@@ -43,26 +41,18 @@ class LessonOrCategoryScreen extends StatelessWidget {
     ];
 
     return Scaffold(
+      appBar: CustomAppBar(title: 'Học tập', hideSettings: true),
       body: SafeArea(
         child: Column(
           children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.only(top: 30.0, bottom: 16.0),
-              child: Text('Học tập', style: textTheme.displayLarge),
-            ),
+
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
                   child: Column(children: buttons)
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 24.0, horizontal: 24.0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: <Widget>[ReturnButton()],
-              ),
-            ),
+
           ],
         ),
       ),

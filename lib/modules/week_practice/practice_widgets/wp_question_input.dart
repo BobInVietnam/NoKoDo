@@ -16,11 +16,13 @@ class QuestionInputSection extends StatelessWidget {
   final LessonQuestion question;
 
   final int questionIndex;
+  final ValueChanged<String?> onTextSelected;
 
   const QuestionInputSection({
     super.key,
     required this.question,
     required this.questionIndex,
+    required this.onTextSelected,
   });
 
   @override
@@ -54,6 +56,7 @@ class QuestionInputSection extends StatelessWidget {
         onSubmit: submit,
       ),
       1 => _MultipleChoiceInput(
+        onTextSelected: onTextSelected,
         question: question,
         choiceOrder: viewModel.choiceOrderFor(questionIndex),
         locked: locked,
@@ -62,6 +65,7 @@ class QuestionInputSection extends StatelessWidget {
         onSubmit: submit,
       ),
       2 => _OrderInput(
+        onTextSelected: onTextSelected,
         question: question,
         locked: locked,
         draft: draft,
@@ -69,6 +73,7 @@ class QuestionInputSection extends StatelessWidget {
         onSubmit: submit,
       ),
       3 => _MatchInput(
+        onTextSelected: onTextSelected,
         question: question,
         locked: locked,
         draft: draft,
@@ -174,6 +179,7 @@ class _TextInputState extends State<_TextInput> {
 
 class _MultipleChoiceInput extends StatefulWidget {
   final LessonQuestion question;
+  final ValueChanged<String?> onTextSelected;
   final List<int> choiceOrder;
   final bool locked;
   final ValueChanged<List<String>> onSubmit;
@@ -182,6 +188,7 @@ class _MultipleChoiceInput extends StatefulWidget {
   final ValueChanged<List<String>> onDraftChanged;
 
   const _MultipleChoiceInput({
+    required this.onTextSelected,
     required this.question,
     required this.choiceOrder,
     required this.locked,
@@ -224,6 +231,7 @@ class _MultipleChoiceInputState extends State<_MultipleChoiceInput> {
         for (final i in widget.choiceOrder)
           _ChoiceTile(
             text: choices[i],
+            onTextSelected: widget.onTextSelected,
             highlighted: _selected.contains(i),
             leading: Icon(
               _isMulti
@@ -249,6 +257,7 @@ class _MultipleChoiceInputState extends State<_MultipleChoiceInput> {
 
 class _OrderInput extends StatefulWidget {
   final LessonQuestion question;
+  final ValueChanged<String?> onTextSelected;
   final bool locked;
   final ValueChanged<List<String>> onSubmit;
 
@@ -256,6 +265,7 @@ class _OrderInput extends StatefulWidget {
   final ValueChanged<List<String>> onDraftChanged;
 
   const _OrderInput({
+    required this.onTextSelected,
     required this.question,
     required this.locked,
     required this.draft,
@@ -314,6 +324,7 @@ class _OrderInputState extends State<_OrderInput> {
         for (int i = 0; i < _order.length; i++)
           _ChoiceTile(
             text: _order[i],
+            onTextSelected: widget.onTextSelected,
             highlighted: _selected == i,
             leading: _Badge(number: i + 1),
             onTap: widget.locked ? null : () => _onTap(i),
@@ -334,6 +345,7 @@ class _OrderInputState extends State<_OrderInput> {
 
 class _MatchInput extends StatefulWidget {
   final LessonQuestion question;
+  final ValueChanged<String?> onTextSelected;
   final bool locked;
   final ValueChanged<List<String>> onSubmit;
 
@@ -341,6 +353,7 @@ class _MatchInput extends StatefulWidget {
   final ValueChanged<List<String>> onDraftChanged;
 
   const _MatchInput({
+    required this.onTextSelected,
     required this.question,
     required this.locked,
     required this.draft,
@@ -467,6 +480,7 @@ class _MatchInputState extends State<_MatchInput> {
               ? const SizedBox.shrink()
               : _ChoiceTile(
                   text: _left[leftIndex],
+                  onTextSelected: widget.onTextSelected,
                   highlighted: _selectedLeft == leftIndex,
                   leading: paired
                 ? _Badge(number: leftIndex + 1, color: color)
@@ -478,6 +492,7 @@ class _MatchInputState extends State<_MatchInput> {
         Expanded(
           child: _ChoiceTile(
             text: _right[rightIndex],
+            onTextSelected: widget.onTextSelected,
             highlighted: _selectedRight == rightIndex,
             leading: paired
                       ? _Badge(number: leftIndex + 1, color: color)
@@ -500,6 +515,7 @@ class _MatchInputState extends State<_MatchInput> {
           _buildMatchRow(row),
         _ChoiceTile(
           text: 'Chọn lại',
+          onTextSelected: widget.onTextSelected,
           leading: const Icon(Icons.refresh),
           onTap: widget.locked || _matches.isEmpty ? null : _reset,
         ),
@@ -631,61 +647,88 @@ class _PlaceholderInput extends StatelessWidget {
 class _ChoiceTile extends StatelessWidget {
   const _ChoiceTile({
     required this.text,
+    required this.onTextSelected,
     this.highlighted = false,
     this.leading,
     this.onTap,
   });
 
   final String text;
+  final ValueChanged<String?> onTextSelected;
   final bool highlighted;
   final Widget? leading;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final backgroundColor = context.watch<NokodoSettings>().backgroundColor;
-    final label = AdjustableText(text, textAlign: TextAlign.center);
+    final settings = context.watch<NokodoSettings>();
+    final backgroundColor = settings.backgroundColor;
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(12),
+      side: const BorderSide(color: Colors.teal, width: 4),
+    );
+    final label = SelectableText(
+      text,
+      textAlign: TextAlign.center,
+      onTap: onTap,
+      onSelectionChanged: (selection, _) {
+        final selectedText = selection.isValid &&
+                !selection.isCollapsed &&
+                selection.end <= text.length
+            ? selection.textInside(text)
+            : null;
+        onTextSelected(selectedText);
+      },
+      style: TextStyle(
+        fontSize: settings.fontSize,
+        color: settings.color.withAlpha((255 * settings.fontOpacity).toInt()),
+        fontFamily: settings.fontFamily,
+        letterSpacing: settings.letterSpacing,
+        wordSpacing: settings.wordSpacing,
+        fontWeight: settings.fontWeight,
+      ),
+    );
     final readButton = ReadContentButton(title: text);
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
-      child: ElevatedButton(
-        onPressed: onTap,
-        style: ElevatedButton.styleFrom(
-          elevation: 3,
-          backgroundColor: highlighted
-              ? Color.alphaBlend(Colors.teal.withValues(alpha: 0.18), backgroundColor)
-              : backgroundColor,
-          disabledBackgroundColor: backgroundColor,
-          foregroundColor: Colors.black,
-          disabledForegroundColor: Colors.black,
-          padding: const EdgeInsets.all(16),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-            side: const BorderSide(color: Colors.teal, width: 4),
-          ),
-        ),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            if (constraints.maxWidth < 136) {
-              return Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  ?leading,
-                  label,
-                  readButton,
-                ],
-              );
-            }
+      child: Material(
+        elevation: 3,
+        color: highlighted
+            ? Color.alphaBlend(
+                Colors.teal.withValues(alpha: 0.18),
+                backgroundColor,
+              )
+            : backgroundColor,
+        shape: shape,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          customBorder: shape,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                if (constraints.maxWidth < 136) {
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [?leading, label, readButton],
+                  );
+                }
 
-            return Row(
-              children: [
-                if (leading != null) ...[leading!, const SizedBox(width: 12)],
-                Expanded(child: label),
-                readButton,
-              ],
-            );
-          },
+                return Row(
+                  children: [
+                    if (leading != null) ...[
+                      leading!,
+                      const SizedBox(width: 12),
+                    ],
+                    Expanded(child: label),
+                    readButton,
+                  ],
+                );
+              },
+            ),
+          ),
         ),
       ),
     );

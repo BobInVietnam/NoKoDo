@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:nodyslexia/customwigdets/return_button.dart';
-import 'package:nodyslexia/customwigdets/settings_button.dart';
+import 'package:nodyslexia/customwigdets/custom_app_bar.dart';
 import 'package:nodyslexia/models/lesson.dart';
 import 'package:nodyslexia/modules/practice/practice_selection_viewmodel.dart';
 import 'package:provider/provider.dart';
@@ -114,14 +113,11 @@ class _PracticeSelectionScreenState extends State<PracticeSelectionScreen> {
     }
 
     return Scaffold(
+      appBar: CustomAppBar(title: 'Luyện tập - ${viewModel.categoryName}'),
       body: SafeArea(
         child: Column(
           children: <Widget>[
-            // Screen Title
-            Padding(
-              padding: const EdgeInsets.only(top: 30.0, bottom: 16.0),
-              child: Text('Luyện tập - ${viewModel.categoryName}', style: textTheme.displayLarge),
-            ),
+
 
             // Search and Sort Area
             Padding(
@@ -220,18 +216,7 @@ class _PracticeSelectionScreenState extends State<PracticeSelectionScreen> {
                         },
                       ),
             ),
-            const SizedBox(height: 10), // Spacer before bottom bar
-            // Bottom Navigation Bar
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                vertical: 16.0,
-                horizontal: 24.0,
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: <Widget>[ReturnButton(), SettingButton()],
-              ),
-            ),
+
           ],
         ),
       ),

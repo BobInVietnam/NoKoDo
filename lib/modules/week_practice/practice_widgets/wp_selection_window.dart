@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:nodyslexia/customwigdets/adjustable_text.dart';
 import 'package:nodyslexia/customwigdets/read_content_button.dart';
+import 'package:nodyslexia/modules/practice/practice_details_viewmodel.dart';
 import 'package:nodyslexia/modules/settings/text_settings.dart';
 import 'package:nodyslexia/modules/week_practice/practice_widgets/wp_lesson_viewmodel.dart';
 import 'package:nodyslexia/modules/week_practice/week_practice_viewmodel.dart';
@@ -12,11 +13,23 @@ class WeekPracticeSelectionWindow extends StatelessWidget {
   Widget _buildLessonCard(BuildContext context, int index) {
     final viewModel = context.read<WeekPracticeLessonViewModel>();
     final settings = context.watch<NokodoSettings>();
-    final name = viewModel.lessonList[index].name;
+    final lesson = viewModel.lessonList[index];
+    final name = lesson.name;
     return Padding(
         padding: EdgeInsets.all(6),
         child: ElevatedButton(
-          onPressed: () => viewModel.selectLesson(index),
+          onPressed: () async {
+            if (lesson.type == 0 || lesson.type == 1) {
+              final launcher = PracticeDetailsViewModel(lesson: lesson);
+              try {
+                await launcher.startLesson(context);
+              } finally {
+                launcher.dispose();
+              }
+            } else {
+              viewModel.selectLesson(index);
+            }
+          },
           style: ElevatedButton.styleFrom(
             elevation: 3.0,
             backgroundColor: settings.backgroundColor,

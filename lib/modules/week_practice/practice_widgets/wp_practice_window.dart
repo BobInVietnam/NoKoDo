@@ -11,10 +11,12 @@ class WeekPracticeWindow extends StatelessWidget {
     super.key,
     required this.question,
     required this.questionIndex,
+    required this.onTextSelected,
   });
 
   final LessonQuestion question;
   final int questionIndex;
+  final ValueChanged<String?> onTextSelected;
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +41,15 @@ class WeekPracticeWindow extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: Center(child: AdjustableText(question.question, textAlign: TextAlign.center)),
+                  child: Center(
+                    child: SelectableAdjustableText(
+                      question.question,
+                      -1,
+                      -1,
+                      textAlign: TextAlign.center,
+                      onTextSelected: (text, _) => onTextSelected(text),
+                    ),
+                  ),
                 ),
                 ReadContentButton(title: question.question),
               ],
@@ -48,6 +58,7 @@ class WeekPracticeWindow extends StatelessWidget {
             QuestionInputSection(
               question: question,
               questionIndex: questionIndex,
+              onTextSelected: onTextSelected,
             ),
           ],
         ),

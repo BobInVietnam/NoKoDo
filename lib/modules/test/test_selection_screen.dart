@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:nodyslexia/customwigdets/return_button.dart';
-import 'package:nodyslexia/customwigdets/settings_button.dart';
+import 'package:nodyslexia/customwigdets/custom_app_bar.dart';
 import 'package:nodyslexia/models/test.dart';
 import 'package:nodyslexia/data/repository_manager.dart';
 import 'package:nodyslexia/modules/test/test_info_viewmodel.dart';
@@ -82,14 +81,11 @@ class TestSelectionScreen extends StatelessWidget {
     final viewModel = context.watch<TestSelectionViewModel>();
 
     return Scaffold(
+      appBar: CustomAppBar(title: 'Danh sách bài kiểm tra'),
       body: SafeArea(
         child: Column(
           children: <Widget>[
-            // Screen Title
-            Padding(
-              padding: const EdgeInsets.only(top: 30.0, bottom: 16.0),
-              child: Text('Bài kiểm tra', style: textTheme.displayLarge),
-            ),
+
 
             // Search and Sort Area
             Padding(
@@ -197,23 +193,7 @@ class TestSelectionScreen extends StatelessWidget {
                         },
                       ),
             ),
-            const SizedBox(height: 10), // Spacer before bottom bar
-            // Bottom Navigation Bar
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                vertical: 16.0,
-                horizontal: 24.0,
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: <Widget>[
-                  // Return Button
-                  ReturnButton(),
-                  // Settings Button
-                  SettingButton(),
-                ],
-              ),
-            ),
+
           ],
         ),
       ),

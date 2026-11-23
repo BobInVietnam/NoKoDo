@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:nodyslexia/customwigdets/return_button.dart';
-import 'package:nodyslexia/customwigdets/settings_button.dart';
+import 'package:nodyslexia/customwigdets/custom_app_bar.dart';
 import 'package:nodyslexia/modules/settings/text_settings.dart';
 import 'package:nodyslexia/modules/test/test_screen.dart';
 import 'package:nodyslexia/modules/test/test_viewmodel.dart';
@@ -22,6 +21,7 @@ class TestDetailScreen extends StatelessWidget {
     final colorTheme = Theme.of(context).colorScheme;
 
     return Scaffold(
+      appBar: CustomAppBar(title: 'Thông tin bài kiểm tra'),
       backgroundColor: Colors.teal.shade50,
       body: SafeArea(
         child: Column(
@@ -38,7 +38,7 @@ class TestDetailScreen extends StatelessWidget {
                   ? const _VerticalLayout()
                   : const _HorizontalLayout(),
             ),
-            const _BottomBar(),
+
           ],
         ),
       ),
@@ -351,20 +351,7 @@ class _StartButton extends StatelessWidget {
   }
 }
 
-class _BottomBar extends StatelessWidget {
-  const _BottomBar();
 
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 16.0, horizontal: 24.0),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: <Widget>[ReturnButton(), SettingButton()],
-      ),
-    );
-  }
-}
 
 // ───────────────────────────── Actions ─────────────────────────────
 

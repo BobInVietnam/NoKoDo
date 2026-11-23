@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:nodyslexia/customwigdets/menu_button.dart';
-import 'package:nodyslexia/customwigdets/return_button.dart';
+import 'package:nodyslexia/customwigdets/custom_app_bar.dart';
 import 'package:nodyslexia/data/repository_manager.dart';
 import 'package:nodyslexia/modules/practice/practice_selection_screen.dart';
 import 'package:nodyslexia/modules/practice/practice_selection_viewmodel.dart';
@@ -81,13 +81,11 @@ class PracticeCategoriesScreen extends StatelessWidget {
     const categories = PracticeCategory.values;
 
     return Scaffold(
+      appBar: CustomAppBar(title: viewModel.unit.name, hideSettings: true),
       body: SafeArea(
         child: Column(
           children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.only(top: 30.0, bottom: 16.0),
-              child: Text(viewModel.unit.name, style: textTheme.displayLarge),
-            ),
+
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24.0),
@@ -111,16 +109,8 @@ class PracticeCategoriesScreen extends StatelessWidget {
             ),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 24.0, horizontal: 24.0),
-              child: Row(
-                children: <Widget>[
-                  ReturnButton(),
-                  Expanded(
-                    child: Center(
-                      child: _ProgressLabel(progress: viewModel.unit.progress),
-                    ),
-                  ),
-                  const SizedBox(width: 32)
-                ],
+              child: Center(
+                child: _ProgressLabel(progress: viewModel.unit.progress),
               ),
             ),
           ],

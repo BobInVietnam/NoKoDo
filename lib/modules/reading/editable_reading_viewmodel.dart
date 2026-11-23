@@ -28,6 +28,7 @@ class EditableReadingViewModel extends ChangeNotifier {
   String? _currentSelection;
   OverlayEntry? _selectionMenuOverlay;
   int _selectedParagraphIndex = 0;
+  bool _areParagraphsMerged = false;
   TtsMode _currentTtsMode = TtsMode.none;
   bool _isUploadingAudio = false;
   bool _isMessageUpdated = false;
@@ -44,7 +45,19 @@ class EditableReadingViewModel extends ChangeNotifier {
   String get extractedText => _extractedText;
   int get fileId => _fileId;
   int get selectedParagraphIndex => _selectedParagraphIndex;
-  List<String> get paragraphs => _file.paragraphs;
+  bool get areParagraphsMerged => _areParagraphsMerged;
+  List<String> get paragraphs => _areParagraphsMerged && _extractedText.trim().isNotEmpty
+      ? [_extractedText]
+      : _file.paragraphs;
+
+  void toggleParagraphLayout() {
+    if (ttsState == TtsState.playing) handleStopReading();
+    _areParagraphsMerged = !_areParagraphsMerged;
+    _selectedParagraphIndex = 0;
+    _currentSelection = null;
+    _currentOffset = 0;
+    notifyListeners();
+  }
   TtsMode get currentTtsMode => _currentTtsMode;
   bool get isUploadingAudio => _isUploadingAudio;
   bool get isMessageUpdated => _isMessageUpdated;
