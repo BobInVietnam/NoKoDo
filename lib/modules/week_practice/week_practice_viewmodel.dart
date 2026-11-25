@@ -209,7 +209,7 @@ class WeekPracticeViewModel extends ChangeNotifier {
     }
   }
 
-  void toggleTtsSelection() {
+  void toggleTtsSelection({String? selection}) {
     if (ttsState == TtsState.playing && _currentTtsMode == TtsMode.selection) {
       _ttsService.stop();
       handleStopReading();
@@ -222,6 +222,21 @@ class WeekPracticeViewModel extends ChangeNotifier {
           payload: {},
         );
       }
+      if (selection != null) {
+        _currentTtsMode = TtsMode.selection;
+        repoManager.trialLogger.logEvent(
+          eventType: 'TTS_START',
+          eventCode: 'ttsstart',
+          payload: {'content': selection},
+        );
+        _ttsService.speak(
+          selection,
+          onComplete: () {
+            handleStopReading();
+          },
+        );
+        notifyListeners();
+      } else
       if (currentSelection != null) {
         _currentTtsMode = TtsMode.selection;
         _currentWordStart = -1;
@@ -398,8 +413,12 @@ class WeekPracticeViewModel extends ChangeNotifier {
   void updateQuestionSelection(String? text) {
     final trimmed = text?.trim();
     final selection = trimmed == null || trimmed.isEmpty ? null : trimmed;
-    if (_questionSelection == selection) return;
+    if (_questionSelection == selection) {
+      debugPrint("READING: Removed selection");
+      return;
+    }
     _questionSelection = selection;
+    debugPrint("READING: Current question selection: $questionSelection");
     notifyListeners();
   }
 

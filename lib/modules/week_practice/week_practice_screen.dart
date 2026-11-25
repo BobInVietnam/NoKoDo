@@ -348,6 +348,7 @@ class _ReadingControls extends StatelessWidget {
   Widget build(BuildContext context) {
     final isReadingHidden = viewModel.isReadingHidden && !showSettings;
     final isRecording = viewModel.audioRecorder.isRecording;
+    final isReadingSelection = viewModel.activeTtsMode == TtsMode.selection;
     final (hasHint, isHintVisible) = context.select(
       (WeekPracticeLessonViewModel vm) => (vm.hasHint, vm.activeHints.isNotEmpty),
     );
@@ -398,6 +399,14 @@ class _ReadingControls extends StatelessWidget {
           isHintVisible ? 'Ẩn gợi ý' : 'Gợi ý',
           isHintVisible ? Icons.lightbulb : Icons.lightbulb_outline,
           hasHint ? context.read<WeekPracticeLessonViewModel>().toggleHint : null,
+        ),
+        button(
+          isReadingSelection ? 'Dừng đọc cụm từ' : 'Đọc cụm từ',
+          isReadingSelection ? Icons.stop : Icons.volume_down,
+          isReadingSelection || (selection?.isNotEmpty ?? false)
+              ? () => viewModel.toggleTtsSelection(selection: selection)
+              : null,
+          isActive: isReadingSelection,
         ),
         button(
           'Giải nghĩa',
