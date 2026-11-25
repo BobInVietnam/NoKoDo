@@ -41,14 +41,16 @@ class WeekPracticeLessonViewModel extends ChangeNotifier {
   bool get hasHint => _currentHints.isNotEmpty;
   List<String> get activeHints => _isHintRevealed ? _currentHints : const [];
 
-  void revealHint() {
-    if (!hasHint || _isHintRevealed) return;
-    _isHintRevealed = true;
-    _trialLogger.logEvent(
-      eventType: 'HINT_SHOWN',
-      eventCode: 'hint',
-      payload: {'hint': _currentHints.toString()},
-    );
+  void toggleHint() {
+    if (!hasHint) return;
+    _isHintRevealed = !_isHintRevealed;
+    if (_isHintRevealed) {
+      _trialLogger.logEvent(
+        eventType: 'HINT_SHOWN',
+        eventCode: 'hint',
+        payload: {'hint': _currentHints.toString()},
+      );
+    }
     notifyListeners();
   }
 

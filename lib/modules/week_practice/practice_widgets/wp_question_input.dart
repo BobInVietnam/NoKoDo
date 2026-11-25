@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -40,11 +41,15 @@ class QuestionInputSection extends StatelessWidget {
       }
     }
 
-    void submit(List<String> inputs) {
-      if (identical(answers, viewModel.answerList) &&
-          questionIndex == viewModel.currentQuestionIndex) {
-        viewModel.submitAnswer(inputs);
+    bool? submit(List<String> inputs) {
+      if (locked ||
+          !identical(answers, viewModel.answerList) ||
+          questionIndex != viewModel.currentQuestionIndex) {
+        return null;
       }
+      viewModel.submitAnswer(inputs);
+      return viewModel.answerList[questionIndex].status ==
+          WeekPracticeLessonViewModel.correct;
     }
 
     final Widget input = switch (question.type) {
@@ -182,7 +187,7 @@ class _MultipleChoiceInput extends StatefulWidget {
   final ValueChanged<String?> onTextSelected;
   final List<int> choiceOrder;
   final bool locked;
-  final ValueChanged<List<String>> onSubmit;
+  final bool? Function(List<String>) onSubmit;
 
   final List<String> draft;
   final ValueChanged<List<String>> onDraftChanged;
@@ -203,6 +208,34 @@ class _MultipleChoiceInput extends StatefulWidget {
 
 class _MultipleChoiceInputState extends State<_MultipleChoiceInput> {
   late final Set<int> _selected = widget.draft.map(int.parse).toSet();
+  Timer? _correctHighlightTimer;
+  bool _showCorrectChoices = false;
+
+  @override
+  void didUpdateWidget(covariant _MultipleChoiceInput oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.locked || widget.question != oldWidget.question) {
+      _correctHighlightTimer?.cancel();
+      _showCorrectChoices = false;
+    }
+  }
+
+  @override
+  void dispose() {
+    _correctHighlightTimer?.cancel();
+    super.dispose();
+  }
+
+  void _submit(List<String> choices) {
+    final result = widget.onSubmit(_selected.map((i) => choices[i]).toList());
+    if (result != false) return;
+
+    _correctHighlightTimer?.cancel();
+    setState(() => _showCorrectChoices = true);
+    _correctHighlightTimer = Timer(const Duration(seconds: 1), () {
+      setState(() => _showCorrectChoices = false);
+    });
+  }
 
   // More than one correct answer -> checkboxes, otherwise single choice
   bool get _isMulti => (widget.question.answer?.length ?? 0) > 1;
@@ -233,6 +266,8 @@ class _MultipleChoiceInputState extends State<_MultipleChoiceInput> {
             text: choices[i],
             onTextSelected: widget.onTextSelected,
             highlighted: _selected.contains(i),
+            showCorrectHighlight: _showCorrectChoices &&
+                (widget.question.answer?.contains(choices[i]) ?? false),
             leading: Icon(
               _isMulti
                   ? (_selected.contains(i) ? Icons.check_box : Icons.check_box_outline_blank)
@@ -246,7 +281,7 @@ class _MultipleChoiceInputState extends State<_MultipleChoiceInput> {
           ),
         _CheckButton(
           enabled: !widget.locked && _selected.isNotEmpty,
-          onPressed: () => widget.onSubmit(_selected.map((i) => choices[i]).toList()),
+          onPressed: () => _submit(choices),
         ),
       ],
     );
@@ -651,6 +686,7 @@ class _ChoiceTile extends StatelessWidget {
     required this.text,
     required this.onTextSelected,
     this.highlighted = false,
+    this.showCorrectHighlight = false,
     this.leading,
     this.onTap,
   });
@@ -658,6 +694,7 @@ class _ChoiceTile extends StatelessWidget {
   final String text;
   final ValueChanged<String?> onTextSelected;
   final bool highlighted;
+  final bool showCorrectHighlight;
   final Widget? leading;
   final VoidCallback? onTap;
 
@@ -665,6 +702,12 @@ class _ChoiceTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final settings = context.watch<NokodoSettings>();
     final backgroundColor = settings.backgroundColor;
+    final tileColor = highlighted
+        ? Color.alphaBlend(
+            Colors.teal.withValues(alpha: 0.18),
+            backgroundColor,
+          )
+        : backgroundColor;
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(12),
       side: const BorderSide(color: Colors.teal, width: 4),
@@ -696,12 +739,7 @@ class _ChoiceTile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Material(
         elevation: 3,
-        color: highlighted
-            ? Color.alphaBlend(
-                Colors.teal.withValues(alpha: 0.18),
-                backgroundColor,
-              )
-            : backgroundColor,
+        color: showCorrectHighlight ? Colors.yellow.shade200 : tileColor,
         shape: shape,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -803,7 +841,7 @@ class _StatusBanner extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
-        isCorrect ? 'Chính xác!' : 'Chưa đúng, em hãy thử lại nhé!',
+        isCorrect ? 'Chính xác!' : 'Em hãy thử lại nhé!',
         style: TextStyle(
           fontSize: 16,
           fontWeight: FontWeight.bold,

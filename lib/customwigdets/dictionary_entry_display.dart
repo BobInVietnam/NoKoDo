@@ -90,7 +90,7 @@ class DictionaryDetailDialog extends StatelessWidget {
                 final File imageFile = File(imagePath);
 
                 return Container(
-                  height: 400,
+                  constraints: const BoxConstraints(maxHeight: 400),
                   width: double.infinity,
                   decoration: BoxDecoration(
                     color: Colors.teal.shade50,
@@ -102,7 +102,7 @@ class DictionaryDetailDialog extends StatelessWidget {
                         imageFile.existsSync()
                             ? Image.file(
                               imageFile,
-                              fit: BoxFit.cover,
+                              fit: BoxFit.scaleDown,
                               alignment: Alignment.center,
                             )
                             : const Icon(
