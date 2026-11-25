@@ -43,17 +43,19 @@ class WeekPracticeViewModel extends ChangeNotifier {
   List<String> _paragraphs = List.empty();
   int _selectedParagraphIndex = 0;
   bool _isSimplified = false;
-  bool _areParagraphsMerged = true;
+  bool _areParagraphsDivided = false;
   String? _currentSelection;
+  String? _questionSelection;
   bool _isReadingHidden = false;
 
   String? get currentSelection => _currentSelection;
+  String? get questionSelection => _questionSelection;
   int get currentWordStart => _currentWordStart;
   int get currentWordEnd => _currentWordEnd;
   List<String> get paragraphs => _paragraphs;
   int get selectedParagraphIndex => _selectedParagraphIndex;
   bool get isSimplified => _isSimplified;
-  bool get areParagraphsMerged => _areParagraphsMerged;
+  bool get areParagraphsDivided => _areParagraphsDivided;
   bool get isReadingHidden => _isReadingHidden;
   TtsState get ttsState => _ttsService.ttsState;
 
@@ -107,7 +109,7 @@ class WeekPracticeViewModel extends ChangeNotifier {
     } finally {
       if (!_isDisposed) {
         _displayContent = _content;
-        _extractParagraphs(_displayContent);
+        _refreshParagraphs();
         _isLoading = false;
         notifyListeners();
       }
@@ -313,7 +315,7 @@ class WeekPracticeViewModel extends ChangeNotifier {
   }
 
   void toggleParagraphLayout() {
-    _areParagraphsMerged = !_areParagraphsMerged;
+    _areParagraphsDivided = !_areParagraphsDivided;
     _refreshParagraphs();
   }
 
@@ -332,7 +334,7 @@ class WeekPracticeViewModel extends ChangeNotifier {
     _selectedParagraphIndex = 0;
     _currentSelection = null;
     _currentOffset = 0;
-    if (_areParagraphsMerged && _displayContent.trim().isNotEmpty) {
+    if (!_areParagraphsDivided && _displayContent.trim().isNotEmpty) {
       _paragraphs = [_displayContent];
     } else {
       _extractParagraphs(_displayContent);
@@ -391,6 +393,14 @@ class WeekPracticeViewModel extends ChangeNotifier {
       eventCode: wasHighlighted ? 'unhighlight' : 'highlight',
       payload: {'content': text},
     );
+  }
+
+  void updateQuestionSelection(String? text) {
+    final trimmed = text?.trim();
+    final selection = trimmed == null || trimmed.isEmpty ? null : trimmed;
+    if (_questionSelection == selection) return;
+    _questionSelection = selection;
+    notifyListeners();
   }
 
   void updateSelection(String? selection, int offset) {

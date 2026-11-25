@@ -23,14 +23,7 @@ class WeekPracticeScreen extends StatefulWidget {
 
 class _WeekPracticeScreenState extends State<WeekPracticeScreen> {
   bool _showSettings = false;
-  String? _questionSelection;
 
-  void _updateQuestionSelection(String? text) {
-    final trimmed = text?.trim();
-    final selection = trimmed == null || trimmed.isEmpty ? null : trimmed;
-    if (_questionSelection == selection) return;
-    setState(() => _questionSelection = selection);
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -61,7 +54,7 @@ class _WeekPracticeScreenState extends State<WeekPracticeScreen> {
       final viewModel = context.read<WeekPracticeViewModel>();
       final lessonViewModel = context.read<WeekPracticeLessonViewModel>();
       if (lessonViewModel.currentLessonIndex != -1) {
-        _updateQuestionSelection(null);
+        viewModel.updateQuestionSelection(null);
         lessonViewModel.quitLesson();
       } else {
         NokodoSettings settings = context.read<NokodoSettings>();
@@ -80,10 +73,10 @@ class _WeekPracticeScreenState extends State<WeekPracticeScreen> {
       appBar: CustomAppBar(
         title: viewModel.unitName,
         syncEnabled: false,
-        onSettingsToggled: (_) => setState(() {
-          _showSettings = !_showSettings;
-          _questionSelection = null;
-        }),
+        onSettingsToggled: (_) {
+          setState(() => _showSettings = !_showSettings);
+          viewModel.updateQuestionSelection(null);
+        },
         onReturn: (context) => onReturn(context),
       ),
       body: SafeArea(
@@ -131,7 +124,7 @@ class _WeekPracticeScreenState extends State<WeekPracticeScreen> {
                                               physics: const NeverScrollableScrollPhysics(),
                                               itemCount: lessonViewModel.lessonQuestionList.length,
                                               onPageChanged: (index) {
-                                                _updateQuestionSelection(null);
+                                                viewModel.updateQuestionSelection(null);
                                                 lessonViewModel.onQuestionPageChanged(index);
                                               },
                                               itemBuilder: (context, index) =>
@@ -141,7 +134,7 @@ class _WeekPracticeScreenState extends State<WeekPracticeScreen> {
                                                     onTextSelected: (text) {
                                                       if (!_showSettings &&
                                                           index == lessonViewModel.currentQuestionIndex) {
-                                                        _updateQuestionSelection(text);
+                                                        viewModel.updateQuestionSelection(text);
                                                       }
                                                     },
                                                   ),
@@ -173,7 +166,7 @@ class _WeekPracticeScreenState extends State<WeekPracticeScreen> {
                     child: _ReadingControls(
                       viewModel: viewModel,
                       showSettings: _showSettings,
-                      questionSelection: _questionSelection,
+
                     ),
                   ),
                   Expanded(
@@ -281,10 +274,10 @@ class _ReadingSupport extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         button(
-          viewModel.areParagraphsMerged ? 'Hiện theo đoạn' : 'Hiện toàn bộ',
-          viewModel.areParagraphsMerged ? Icons.view_agenda : Icons.subject,
+          viewModel.areParagraphsDivided ? 'Hiện toàn bộ' : 'Hiện theo đoạn',
+          viewModel.areParagraphsDivided ?  Icons.subject : Icons.view_agenda,
           viewModel.isLoading ? null : viewModel.toggleParagraphLayout,
-          highlighted: viewModel.areParagraphsMerged,
+          highlighted: viewModel.areParagraphsDivided,
         ),
         const SizedBox(height: 8),
         button(
@@ -342,10 +335,10 @@ class _ReadingControls extends StatelessWidget {
   const _ReadingControls({
     required this.viewModel,
     required this.showSettings,
-    required this.questionSelection,
+
   });
 
-  final String? questionSelection;
+
 
   final bool showSettings;
 
@@ -356,7 +349,7 @@ class _ReadingControls extends StatelessWidget {
     final isReadingHidden = viewModel.isReadingHidden && !showSettings;
     final isRecording = viewModel.audioRecorder.isRecording;
     final hasHint = context.select((WeekPracticeLessonViewModel vm) => vm.hasHint);
-    final selection = questionSelection ??
+    final selection = viewModel.questionSelection ??
         (isReadingHidden || viewModel.isLoading
             ? null
             : viewModel.currentSelection?.trim());

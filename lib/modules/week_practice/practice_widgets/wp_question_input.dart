@@ -582,7 +582,9 @@ class _PassageSelectionInputState extends State<_PassageSelectionInput> {
   @override
   Widget build(BuildContext context) {
     final selection = context.select(
-      (WeekPracticeViewModel viewModel) => viewModel.currentSelection?.trim(),
+      (WeekPracticeViewModel viewModel) =>
+        viewModel.questionSelection?.trim()
+          ?? viewModel.currentSelection?.trim(),
     );
 
     return Column(
