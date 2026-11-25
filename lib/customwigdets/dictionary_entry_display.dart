@@ -1,5 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:nodyslexia/customwigdets/read_content_button.dart';
+import 'package:provider/provider.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
 import 'package:nodyslexia/models/dictionary_entry.dart';
@@ -35,6 +37,7 @@ class DictionaryDetailDialog extends StatelessWidget {
     final isWordNull = wordItem == null;
 
     return AlertDialog(
+      scrollable: true,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.0)),
       contentPadding: const EdgeInsets.all(
         24.0,
@@ -87,7 +90,7 @@ class DictionaryDetailDialog extends StatelessWidget {
                 final File imageFile = File(imagePath);
 
                 return Container(
-                  height: 300,
+                  height: 400,
                   width: double.infinity,
                   decoration: BoxDecoration(
                     color: Colors.teal.shade50,
@@ -114,49 +117,46 @@ class DictionaryDetailDialog extends StatelessWidget {
             const SizedBox(height: 16),
 
             // 2. Word Header Token display
-            Text(
-              wordItem!.word,
-              style: textTheme.displayMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: Colors.teal.shade800,
-              ),
-              textAlign: TextAlign.center,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  wordItem!.word,
+                  style: textTheme.displayMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: Colors.teal.shade800,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(width: 12),
+                ReadContentButton(title: wordItem!.word)
+              ],
             ),
             const SizedBox(height: 10),
 
-            // 3. Description Segment Content
-            Text(
-              wordItem!.description,
-              style: textTheme.bodyLarge!.copyWith(
-                color: Colors.grey[700],
-                height: 1.5,
+            if (wordItem!.pronunciation.trim().isNotEmpty) ...[
+              Text(
+                'Phát âm: ${wordItem!.pronunciation}',
+                style: textTheme.bodyLarge,
+                textAlign: TextAlign.center,
               ),
-              textAlign: TextAlign.justify,
-            ),
-            const SizedBox(height: 20),
-
-            // 4. Core Audio Playback Interaction Action Button
-            ElevatedButton.icon(
-              icon: const Icon(Icons.volume_up_rounded, size: 22),
-              label: Text(
-                'Đọc thành tiếng',
-                style: textTheme.bodySmall!.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
+              const SizedBox(height: 10),
+            ],
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    wordItem!.description,
+                    style: textTheme.bodyLarge!.copyWith(
+                      color: Colors.black,
+                      height: 1.5,
+                    ),
+                    textAlign: TextAlign.justify,
+                  ),
                 ),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.teal,
-                foregroundColor: Colors.white,
-                minimumSize: const Size(double.infinity, 45),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(24),
-                ),
-                elevation: 1,
-              ),
-              onPressed: () {
-                ttsService.speak(wordItem!.word);
-              },
+                const SizedBox(width: 8),
+                ReadContentButton(title: wordItem!.description),
+              ],
             ),
           ],
         ],

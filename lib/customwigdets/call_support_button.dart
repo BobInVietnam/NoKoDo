@@ -1,4 +1,5 @@
 import "package:flutter/material.dart";
+import "package:nodyslexia/data/repository_manager.dart";
 import "package:nodyslexia/utils/tts_service.dart";
 import "package:provider/provider.dart";
 
@@ -17,6 +18,7 @@ class CallSupportButton extends StatelessWidget {
             onCallSupport!(context);
           } else {
             final tts = context.read<TtsService>();
+            final trialLogger = context.read<RepoManager>().trialLogger;
             const options = [
               'Con không đọc được từ này',
               'Con bị hoa mắt',
@@ -52,7 +54,14 @@ class CallSupportButton extends StatelessWidget {
                               textAlign: TextAlign.center,
                             ),
                           ),
-                          onPressed: () => tts.speak(option),
+                          onPressed: () {
+                            trialLogger.logEvent(
+                              eventType: 'SUPPORT_CALLED',
+                              eventCode: 'support',
+                              payload: {'prompt': option},
+                            );
+                            tts.speak(option);
+                          },
                         ),
                       ),
                   ],

@@ -173,11 +173,10 @@ class $LessonsTable extends Lessons with TableInfo<$LessonsTable, Lesson> {
   Lesson map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return Lesson(
-      id:
-          attachedDatabase.typeMapping.read(
-            DriftSqlType.string,
-            data['${effectivePrefix}id'],
-          )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
       name: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}name'],
@@ -267,24 +266,21 @@ class Lesson extends DataClass implements Insertable<Lesson> {
       id: Value(id),
       name: name == null && nullToAbsent ? const Value.absent() : Value(name),
       type: type == null && nullToAbsent ? const Value.absent() : Value(type),
-      description:
-          description == null && nullToAbsent
-              ? const Value.absent()
-              : Value(description),
-      content:
-          content == null && nullToAbsent
-              ? const Value.absent()
-              : Value(content),
-      difficulty:
-          difficulty == null && nullToAbsent
-              ? const Value.absent()
-              : Value(difficulty),
-      dateCreated:
-          dateCreated == null && nullToAbsent
-              ? const Value.absent()
-              : Value(dateCreated),
-      isDone:
-          isDone == null && nullToAbsent ? const Value.absent() : Value(isDone),
+      description: description == null && nullToAbsent
+          ? const Value.absent()
+          : Value(description),
+      content: content == null && nullToAbsent
+          ? const Value.absent()
+          : Value(content),
+      difficulty: difficulty == null && nullToAbsent
+          ? const Value.absent()
+          : Value(difficulty),
+      dateCreated: dateCreated == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dateCreated),
+      isDone: isDone == null && nullToAbsent
+          ? const Value.absent()
+          : Value(isDone),
     );
   }
 
@@ -343,13 +339,16 @@ class Lesson extends DataClass implements Insertable<Lesson> {
       id: data.id.present ? data.id.value : this.id,
       name: data.name.present ? data.name.value : this.name,
       type: data.type.present ? data.type.value : this.type,
-      description:
-          data.description.present ? data.description.value : this.description,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
       content: data.content.present ? data.content.value : this.content,
-      difficulty:
-          data.difficulty.present ? data.difficulty.value : this.difficulty,
-      dateCreated:
-          data.dateCreated.present ? data.dateCreated.value : this.dateCreated,
+      difficulty: data.difficulty.present
+          ? data.difficulty.value
+          : this.difficulty,
+      dateCreated: data.dateCreated.present
+          ? data.dateCreated.value
+          : this.dateCreated,
       isDone: data.isDone.present ? data.isDone.value : this.isDone,
     );
   }
@@ -570,8 +569,26 @@ class $DictionaryEntriesTable extends DictionaryEntries
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _pronunciationMeta = const VerificationMeta(
+    'pronunciation',
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, word, description, imageName];
+  late final GeneratedColumn<String> pronunciation = GeneratedColumn<String>(
+    'pronunciation',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    word,
+    description,
+    imageName,
+    pronunciation,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -610,6 +627,15 @@ class $DictionaryEntriesTable extends DictionaryEntries
         imageName.isAcceptableOrUnknown(data['image_name']!, _imageNameMeta),
       );
     }
+    if (data.containsKey('pronunciation')) {
+      context.handle(
+        _pronunciationMeta,
+        pronunciation.isAcceptableOrUnknown(
+          data['pronunciation']!,
+          _pronunciationMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -619,11 +645,10 @@ class $DictionaryEntriesTable extends DictionaryEntries
   DictionaryEntry map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return DictionaryEntry(
-      id:
-          attachedDatabase.typeMapping.read(
-            DriftSqlType.string,
-            data['${effectivePrefix}id'],
-          )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
       word: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}word'],
@@ -636,6 +661,10 @@ class $DictionaryEntriesTable extends DictionaryEntries
         DriftSqlType.string,
         data['${effectivePrefix}image_name'],
       ),
+      pronunciation: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pronunciation'],
+      )!,
     );
   }
 
@@ -650,11 +679,13 @@ class DictionaryEntry extends DataClass implements Insertable<DictionaryEntry> {
   final String? word;
   final String? description;
   final String? imageName;
+  final String pronunciation;
   const DictionaryEntry({
     required this.id,
     this.word,
     this.description,
     this.imageName,
+    required this.pronunciation,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -669,6 +700,7 @@ class DictionaryEntry extends DataClass implements Insertable<DictionaryEntry> {
     if (!nullToAbsent || imageName != null) {
       map['image_name'] = Variable<String>(imageName);
     }
+    map['pronunciation'] = Variable<String>(pronunciation);
     return map;
   }
 
@@ -676,14 +708,13 @@ class DictionaryEntry extends DataClass implements Insertable<DictionaryEntry> {
     return DictionaryEntriesCompanion(
       id: Value(id),
       word: word == null && nullToAbsent ? const Value.absent() : Value(word),
-      description:
-          description == null && nullToAbsent
-              ? const Value.absent()
-              : Value(description),
-      imageName:
-          imageName == null && nullToAbsent
-              ? const Value.absent()
-              : Value(imageName),
+      description: description == null && nullToAbsent
+          ? const Value.absent()
+          : Value(description),
+      imageName: imageName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(imageName),
+      pronunciation: Value(pronunciation),
     );
   }
 
@@ -697,6 +728,7 @@ class DictionaryEntry extends DataClass implements Insertable<DictionaryEntry> {
       word: serializer.fromJson<String?>(json['word']),
       description: serializer.fromJson<String?>(json['description']),
       imageName: serializer.fromJson<String?>(json['imageName']),
+      pronunciation: serializer.fromJson<String>(json['pronunciation']),
     );
   }
   @override
@@ -707,6 +739,7 @@ class DictionaryEntry extends DataClass implements Insertable<DictionaryEntry> {
       'word': serializer.toJson<String?>(word),
       'description': serializer.toJson<String?>(description),
       'imageName': serializer.toJson<String?>(imageName),
+      'pronunciation': serializer.toJson<String>(pronunciation),
     };
   }
 
@@ -715,19 +748,25 @@ class DictionaryEntry extends DataClass implements Insertable<DictionaryEntry> {
     Value<String?> word = const Value.absent(),
     Value<String?> description = const Value.absent(),
     Value<String?> imageName = const Value.absent(),
+    String? pronunciation,
   }) => DictionaryEntry(
     id: id ?? this.id,
     word: word.present ? word.value : this.word,
     description: description.present ? description.value : this.description,
     imageName: imageName.present ? imageName.value : this.imageName,
+    pronunciation: pronunciation ?? this.pronunciation,
   );
   DictionaryEntry copyWithCompanion(DictionaryEntriesCompanion data) {
     return DictionaryEntry(
       id: data.id.present ? data.id.value : this.id,
       word: data.word.present ? data.word.value : this.word,
-      description:
-          data.description.present ? data.description.value : this.description,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
       imageName: data.imageName.present ? data.imageName.value : this.imageName,
+      pronunciation: data.pronunciation.present
+          ? data.pronunciation.value
+          : this.pronunciation,
     );
   }
 
@@ -737,13 +776,15 @@ class DictionaryEntry extends DataClass implements Insertable<DictionaryEntry> {
           ..write('id: $id, ')
           ..write('word: $word, ')
           ..write('description: $description, ')
-          ..write('imageName: $imageName')
+          ..write('imageName: $imageName, ')
+          ..write('pronunciation: $pronunciation')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, word, description, imageName);
+  int get hashCode =>
+      Object.hash(id, word, description, imageName, pronunciation);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -751,7 +792,8 @@ class DictionaryEntry extends DataClass implements Insertable<DictionaryEntry> {
           other.id == this.id &&
           other.word == this.word &&
           other.description == this.description &&
-          other.imageName == this.imageName);
+          other.imageName == this.imageName &&
+          other.pronunciation == this.pronunciation);
 }
 
 class DictionaryEntriesCompanion extends UpdateCompanion<DictionaryEntry> {
@@ -759,12 +801,14 @@ class DictionaryEntriesCompanion extends UpdateCompanion<DictionaryEntry> {
   final Value<String?> word;
   final Value<String?> description;
   final Value<String?> imageName;
+  final Value<String> pronunciation;
   final Value<int> rowid;
   const DictionaryEntriesCompanion({
     this.id = const Value.absent(),
     this.word = const Value.absent(),
     this.description = const Value.absent(),
     this.imageName = const Value.absent(),
+    this.pronunciation = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   DictionaryEntriesCompanion.insert({
@@ -772,6 +816,7 @@ class DictionaryEntriesCompanion extends UpdateCompanion<DictionaryEntry> {
     this.word = const Value.absent(),
     this.description = const Value.absent(),
     this.imageName = const Value.absent(),
+    this.pronunciation = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id);
   static Insertable<DictionaryEntry> custom({
@@ -779,6 +824,7 @@ class DictionaryEntriesCompanion extends UpdateCompanion<DictionaryEntry> {
     Expression<String>? word,
     Expression<String>? description,
     Expression<String>? imageName,
+    Expression<String>? pronunciation,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -786,6 +832,7 @@ class DictionaryEntriesCompanion extends UpdateCompanion<DictionaryEntry> {
       if (word != null) 'word': word,
       if (description != null) 'description': description,
       if (imageName != null) 'image_name': imageName,
+      if (pronunciation != null) 'pronunciation': pronunciation,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -795,6 +842,7 @@ class DictionaryEntriesCompanion extends UpdateCompanion<DictionaryEntry> {
     Value<String?>? word,
     Value<String?>? description,
     Value<String?>? imageName,
+    Value<String>? pronunciation,
     Value<int>? rowid,
   }) {
     return DictionaryEntriesCompanion(
@@ -802,6 +850,7 @@ class DictionaryEntriesCompanion extends UpdateCompanion<DictionaryEntry> {
       word: word ?? this.word,
       description: description ?? this.description,
       imageName: imageName ?? this.imageName,
+      pronunciation: pronunciation ?? this.pronunciation,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -821,6 +870,9 @@ class DictionaryEntriesCompanion extends UpdateCompanion<DictionaryEntry> {
     if (imageName.present) {
       map['image_name'] = Variable<String>(imageName.value);
     }
+    if (pronunciation.present) {
+      map['pronunciation'] = Variable<String>(pronunciation.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -834,6 +886,7 @@ class DictionaryEntriesCompanion extends UpdateCompanion<DictionaryEntry> {
           ..write('word: $word, ')
           ..write('description: $description, ')
           ..write('imageName: $imageName, ')
+          ..write('pronunciation: $pronunciation, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -940,11 +993,10 @@ class $ConvertedFilesTable extends ConvertedFiles
   ConvertedFile map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return ConvertedFile(
-      id:
-          attachedDatabase.typeMapping.read(
-            DriftSqlType.int,
-            data['${effectivePrefix}id'],
-          )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
       name: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}name'],
@@ -997,14 +1049,12 @@ class ConvertedFile extends DataClass implements Insertable<ConvertedFile> {
     return ConvertedFilesCompanion(
       id: Value(id),
       name: name == null && nullToAbsent ? const Value.absent() : Value(name),
-      extractedText:
-          extractedText == null && nullToAbsent
-              ? const Value.absent()
-              : Value(extractedText),
-      createdDate:
-          createdDate == null && nullToAbsent
-              ? const Value.absent()
-              : Value(createdDate),
+      extractedText: extractedText == null && nullToAbsent
+          ? const Value.absent()
+          : Value(extractedText),
+      createdDate: createdDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(createdDate),
     );
   }
 
@@ -1039,20 +1089,21 @@ class ConvertedFile extends DataClass implements Insertable<ConvertedFile> {
   }) => ConvertedFile(
     id: id ?? this.id,
     name: name.present ? name.value : this.name,
-    extractedText:
-        extractedText.present ? extractedText.value : this.extractedText,
+    extractedText: extractedText.present
+        ? extractedText.value
+        : this.extractedText,
     createdDate: createdDate.present ? createdDate.value : this.createdDate,
   );
   ConvertedFile copyWithCompanion(ConvertedFilesCompanion data) {
     return ConvertedFile(
       id: data.id.present ? data.id.value : this.id,
       name: data.name.present ? data.name.value : this.name,
-      extractedText:
-          data.extractedText.present
-              ? data.extractedText.value
-              : this.extractedText,
-      createdDate:
-          data.createdDate.present ? data.createdDate.value : this.createdDate,
+      extractedText: data.extractedText.present
+          ? data.extractedText.value
+          : this.extractedText,
+      createdDate: data.createdDate.present
+          ? data.createdDate.value
+          : this.createdDate,
     );
   }
 
@@ -1215,11 +1266,10 @@ class $SystemConfigsTable extends SystemConfigs
   SystemConfig map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return SystemConfig(
-      key:
-          attachedDatabase.typeMapping.read(
-            DriftSqlType.string,
-            data['${effectivePrefix}key'],
-          )!,
+      key: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}key'],
+      )!,
       value: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}value'],
@@ -1250,8 +1300,9 @@ class SystemConfig extends DataClass implements Insertable<SystemConfig> {
   SystemConfigsCompanion toCompanion(bool nullToAbsent) {
     return SystemConfigsCompanion(
       key: Value(key),
-      value:
-          value == null && nullToAbsent ? const Value.absent() : Value(value),
+      value: value == null && nullToAbsent
+          ? const Value.absent()
+          : Value(value),
     );
   }
 
@@ -1436,16 +1487,14 @@ class $HighlightsTable extends Highlights
   Highlight map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return Highlight(
-      id:
-          attachedDatabase.typeMapping.read(
-            DriftSqlType.int,
-            data['${effectivePrefix}id'],
-          )!,
-      content:
-          attachedDatabase.typeMapping.read(
-            DriftSqlType.string,
-            data['${effectivePrefix}content'],
-          )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      content: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}content'],
+      )!,
     );
   }
 
@@ -1823,11 +1872,10 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
   Session map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return Session(
-      sessionId:
-          attachedDatabase.typeMapping.read(
-            DriftSqlType.string,
-            data['${effectivePrefix}session_id'],
-          )!,
+      sessionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}session_id'],
+      )!,
       studentId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}student_id'],
@@ -1951,46 +1999,39 @@ class Session extends DataClass implements Insertable<Session> {
   SessionsCompanion toCompanion(bool nullToAbsent) {
     return SessionsCompanion(
       sessionId: Value(sessionId),
-      studentId:
-          studentId == null && nullToAbsent
-              ? const Value.absent()
-              : Value(studentId),
-      sessionStartTime:
-          sessionStartTime == null && nullToAbsent
-              ? const Value.absent()
-              : Value(sessionStartTime),
-      sessionEndTime:
-          sessionEndTime == null && nullToAbsent
-              ? const Value.absent()
-              : Value(sessionEndTime),
-      examinerId:
-          examinerId == null && nullToAbsent
-              ? const Value.absent()
-              : Value(examinerId),
-      siteId:
-          siteId == null && nullToAbsent ? const Value.absent() : Value(siteId),
-      device:
-          device == null && nullToAbsent ? const Value.absent() : Value(device),
-      screenWidth:
-          screenWidth == null && nullToAbsent
-              ? const Value.absent()
-              : Value(screenWidth),
-      screenHeight:
-          screenHeight == null && nullToAbsent
-              ? const Value.absent()
-              : Value(screenHeight),
-      appVersion:
-          appVersion == null && nullToAbsent
-              ? const Value.absent()
-              : Value(appVersion),
-      webVersion:
-          webVersion == null && nullToAbsent
-              ? const Value.absent()
-              : Value(webVersion),
-      completed:
-          completed == null && nullToAbsent
-              ? const Value.absent()
-              : Value(completed),
+      studentId: studentId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(studentId),
+      sessionStartTime: sessionStartTime == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sessionStartTime),
+      sessionEndTime: sessionEndTime == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sessionEndTime),
+      examinerId: examinerId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(examinerId),
+      siteId: siteId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(siteId),
+      device: device == null && nullToAbsent
+          ? const Value.absent()
+          : Value(device),
+      screenWidth: screenWidth == null && nullToAbsent
+          ? const Value.absent()
+          : Value(screenWidth),
+      screenHeight: screenHeight == null && nullToAbsent
+          ? const Value.absent()
+          : Value(screenHeight),
+      appVersion: appVersion == null && nullToAbsent
+          ? const Value.absent()
+          : Value(appVersion),
+      webVersion: webVersion == null && nullToAbsent
+          ? const Value.absent()
+          : Value(webVersion),
+      completed: completed == null && nullToAbsent
+          ? const Value.absent()
+          : Value(completed),
     );
   }
 
@@ -2049,12 +2090,12 @@ class Session extends DataClass implements Insertable<Session> {
   }) => Session(
     sessionId: sessionId ?? this.sessionId,
     studentId: studentId.present ? studentId.value : this.studentId,
-    sessionStartTime:
-        sessionStartTime.present
-            ? sessionStartTime.value
-            : this.sessionStartTime,
-    sessionEndTime:
-        sessionEndTime.present ? sessionEndTime.value : this.sessionEndTime,
+    sessionStartTime: sessionStartTime.present
+        ? sessionStartTime.value
+        : this.sessionStartTime,
+    sessionEndTime: sessionEndTime.present
+        ? sessionEndTime.value
+        : this.sessionEndTime,
     examinerId: examinerId.present ? examinerId.value : this.examinerId,
     siteId: siteId.present ? siteId.value : this.siteId,
     device: device.present ? device.value : this.device,
@@ -2068,28 +2109,29 @@ class Session extends DataClass implements Insertable<Session> {
     return Session(
       sessionId: data.sessionId.present ? data.sessionId.value : this.sessionId,
       studentId: data.studentId.present ? data.studentId.value : this.studentId,
-      sessionStartTime:
-          data.sessionStartTime.present
-              ? data.sessionStartTime.value
-              : this.sessionStartTime,
-      sessionEndTime:
-          data.sessionEndTime.present
-              ? data.sessionEndTime.value
-              : this.sessionEndTime,
-      examinerId:
-          data.examinerId.present ? data.examinerId.value : this.examinerId,
+      sessionStartTime: data.sessionStartTime.present
+          ? data.sessionStartTime.value
+          : this.sessionStartTime,
+      sessionEndTime: data.sessionEndTime.present
+          ? data.sessionEndTime.value
+          : this.sessionEndTime,
+      examinerId: data.examinerId.present
+          ? data.examinerId.value
+          : this.examinerId,
       siteId: data.siteId.present ? data.siteId.value : this.siteId,
       device: data.device.present ? data.device.value : this.device,
-      screenWidth:
-          data.screenWidth.present ? data.screenWidth.value : this.screenWidth,
-      screenHeight:
-          data.screenHeight.present
-              ? data.screenHeight.value
-              : this.screenHeight,
-      appVersion:
-          data.appVersion.present ? data.appVersion.value : this.appVersion,
-      webVersion:
-          data.webVersion.present ? data.webVersion.value : this.webVersion,
+      screenWidth: data.screenWidth.present
+          ? data.screenWidth.value
+          : this.screenWidth,
+      screenHeight: data.screenHeight.present
+          ? data.screenHeight.value
+          : this.screenHeight,
+      appVersion: data.appVersion.present
+          ? data.appVersion.value
+          : this.appVersion,
+      webVersion: data.webVersion.present
+          ? data.webVersion.value
+          : this.webVersion,
       completed: data.completed.present ? data.completed.value : this.completed,
     );
   }
@@ -2632,11 +2674,10 @@ class $TrialLogsTable extends TrialLogs
         DriftSqlType.string,
         data['${effectivePrefix}session_id'],
       ),
-      trialId:
-          attachedDatabase.typeMapping.read(
-            DriftSqlType.string,
-            data['${effectivePrefix}trial_id'],
-          )!,
+      trialId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}trial_id'],
+      )!,
       trialType: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}trial_type'],
@@ -2773,59 +2814,46 @@ class TrialLog extends DataClass implements Insertable<TrialLog> {
 
   TrialLogsCompanion toCompanion(bool nullToAbsent) {
     return TrialLogsCompanion(
-      sessionId:
-          sessionId == null && nullToAbsent
-              ? const Value.absent()
-              : Value(sessionId),
+      sessionId: sessionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sessionId),
       trialId: Value(trialId),
-      trialType:
-          trialType == null && nullToAbsent
-              ? const Value.absent()
-              : Value(trialType),
-      trialName:
-          trialName == null && nullToAbsent
-              ? const Value.absent()
-              : Value(trialName),
-      trialStartTime:
-          trialStartTime == null && nullToAbsent
-              ? const Value.absent()
-              : Value(trialStartTime),
-      trialEndTime:
-          trialEndTime == null && nullToAbsent
-              ? const Value.absent()
-              : Value(trialEndTime),
-      conditionId:
-          conditionId == null && nullToAbsent
-              ? const Value.absent()
-              : Value(conditionId),
-      conditionName:
-          conditionName == null && nullToAbsent
-              ? const Value.absent()
-              : Value(conditionName),
-      comment:
-          comment == null && nullToAbsent
-              ? const Value.absent()
-              : Value(comment),
-      validTrial:
-          validTrial == null && nullToAbsent
-              ? const Value.absent()
-              : Value(validTrial),
-      assistanceGiven:
-          assistanceGiven == null && nullToAbsent
-              ? const Value.absent()
-              : Value(assistanceGiven),
-      interrupted:
-          interrupted == null && nullToAbsent
-              ? const Value.absent()
-              : Value(interrupted),
-      technicalIssue:
-          technicalIssue == null && nullToAbsent
-              ? const Value.absent()
-              : Value(technicalIssue),
-      invalidReason:
-          invalidReason == null && nullToAbsent
-              ? const Value.absent()
-              : Value(invalidReason),
+      trialType: trialType == null && nullToAbsent
+          ? const Value.absent()
+          : Value(trialType),
+      trialName: trialName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(trialName),
+      trialStartTime: trialStartTime == null && nullToAbsent
+          ? const Value.absent()
+          : Value(trialStartTime),
+      trialEndTime: trialEndTime == null && nullToAbsent
+          ? const Value.absent()
+          : Value(trialEndTime),
+      conditionId: conditionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(conditionId),
+      conditionName: conditionName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(conditionName),
+      comment: comment == null && nullToAbsent
+          ? const Value.absent()
+          : Value(comment),
+      validTrial: validTrial == null && nullToAbsent
+          ? const Value.absent()
+          : Value(validTrial),
+      assistanceGiven: assistanceGiven == null && nullToAbsent
+          ? const Value.absent()
+          : Value(assistanceGiven),
+      interrupted: interrupted == null && nullToAbsent
+          ? const Value.absent()
+          : Value(interrupted),
+      technicalIssue: technicalIssue == null && nullToAbsent
+          ? const Value.absent()
+          : Value(technicalIssue),
+      invalidReason: invalidReason == null && nullToAbsent
+          ? const Value.absent()
+          : Value(invalidReason),
     );
   }
 
@@ -2892,21 +2920,26 @@ class TrialLog extends DataClass implements Insertable<TrialLog> {
     trialId: trialId ?? this.trialId,
     trialType: trialType.present ? trialType.value : this.trialType,
     trialName: trialName.present ? trialName.value : this.trialName,
-    trialStartTime:
-        trialStartTime.present ? trialStartTime.value : this.trialStartTime,
+    trialStartTime: trialStartTime.present
+        ? trialStartTime.value
+        : this.trialStartTime,
     trialEndTime: trialEndTime.present ? trialEndTime.value : this.trialEndTime,
     conditionId: conditionId.present ? conditionId.value : this.conditionId,
-    conditionName:
-        conditionName.present ? conditionName.value : this.conditionName,
+    conditionName: conditionName.present
+        ? conditionName.value
+        : this.conditionName,
     comment: comment.present ? comment.value : this.comment,
     validTrial: validTrial.present ? validTrial.value : this.validTrial,
-    assistanceGiven:
-        assistanceGiven.present ? assistanceGiven.value : this.assistanceGiven,
+    assistanceGiven: assistanceGiven.present
+        ? assistanceGiven.value
+        : this.assistanceGiven,
     interrupted: interrupted.present ? interrupted.value : this.interrupted,
-    technicalIssue:
-        technicalIssue.present ? technicalIssue.value : this.technicalIssue,
-    invalidReason:
-        invalidReason.present ? invalidReason.value : this.invalidReason,
+    technicalIssue: technicalIssue.present
+        ? technicalIssue.value
+        : this.technicalIssue,
+    invalidReason: invalidReason.present
+        ? invalidReason.value
+        : this.invalidReason,
   );
   TrialLog copyWithCompanion(TrialLogsCompanion data) {
     return TrialLog(
@@ -2914,37 +2947,34 @@ class TrialLog extends DataClass implements Insertable<TrialLog> {
       trialId: data.trialId.present ? data.trialId.value : this.trialId,
       trialType: data.trialType.present ? data.trialType.value : this.trialType,
       trialName: data.trialName.present ? data.trialName.value : this.trialName,
-      trialStartTime:
-          data.trialStartTime.present
-              ? data.trialStartTime.value
-              : this.trialStartTime,
-      trialEndTime:
-          data.trialEndTime.present
-              ? data.trialEndTime.value
-              : this.trialEndTime,
-      conditionId:
-          data.conditionId.present ? data.conditionId.value : this.conditionId,
-      conditionName:
-          data.conditionName.present
-              ? data.conditionName.value
-              : this.conditionName,
+      trialStartTime: data.trialStartTime.present
+          ? data.trialStartTime.value
+          : this.trialStartTime,
+      trialEndTime: data.trialEndTime.present
+          ? data.trialEndTime.value
+          : this.trialEndTime,
+      conditionId: data.conditionId.present
+          ? data.conditionId.value
+          : this.conditionId,
+      conditionName: data.conditionName.present
+          ? data.conditionName.value
+          : this.conditionName,
       comment: data.comment.present ? data.comment.value : this.comment,
-      validTrial:
-          data.validTrial.present ? data.validTrial.value : this.validTrial,
-      assistanceGiven:
-          data.assistanceGiven.present
-              ? data.assistanceGiven.value
-              : this.assistanceGiven,
-      interrupted:
-          data.interrupted.present ? data.interrupted.value : this.interrupted,
-      technicalIssue:
-          data.technicalIssue.present
-              ? data.technicalIssue.value
-              : this.technicalIssue,
-      invalidReason:
-          data.invalidReason.present
-              ? data.invalidReason.value
-              : this.invalidReason,
+      validTrial: data.validTrial.present
+          ? data.validTrial.value
+          : this.validTrial,
+      assistanceGiven: data.assistanceGiven.present
+          ? data.assistanceGiven.value
+          : this.assistanceGiven,
+      interrupted: data.interrupted.present
+          ? data.interrupted.value
+          : this.interrupted,
+      technicalIssue: data.technicalIssue.present
+          ? data.technicalIssue.value
+          : this.technicalIssue,
+      invalidReason: data.invalidReason.present
+          ? data.invalidReason.value
+          : this.invalidReason,
     );
   }
 
@@ -3334,11 +3364,10 @@ class $EventLogsTable extends EventLogs
         DriftSqlType.string,
         data['${effectivePrefix}trial_id'],
       ),
-      eventId:
-          attachedDatabase.typeMapping.read(
-            DriftSqlType.string,
-            data['${effectivePrefix}event_id'],
-          )!,
+      eventId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}event_id'],
+      )!,
       eventType: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}event_type'],
@@ -3394,23 +3423,19 @@ class EventLog extends DataClass implements Insertable<EventLog> {
 
   EventLogsCompanion toCompanion(bool nullToAbsent) {
     return EventLogsCompanion(
-      trialId:
-          trialId == null && nullToAbsent
-              ? const Value.absent()
-              : Value(trialId),
+      trialId: trialId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(trialId),
       eventId: Value(eventId),
-      eventType:
-          eventType == null && nullToAbsent
-              ? const Value.absent()
-              : Value(eventType),
-      eventTimestamp:
-          eventTimestamp == null && nullToAbsent
-              ? const Value.absent()
-              : Value(eventTimestamp),
-      payloadJson:
-          payloadJson == null && nullToAbsent
-              ? const Value.absent()
-              : Value(payloadJson),
+      eventType: eventType == null && nullToAbsent
+          ? const Value.absent()
+          : Value(eventType),
+      eventTimestamp: eventTimestamp == null && nullToAbsent
+          ? const Value.absent()
+          : Value(eventTimestamp),
+      payloadJson: payloadJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(payloadJson),
     );
   }
 
@@ -3449,8 +3474,9 @@ class EventLog extends DataClass implements Insertable<EventLog> {
     trialId: trialId.present ? trialId.value : this.trialId,
     eventId: eventId ?? this.eventId,
     eventType: eventType.present ? eventType.value : this.eventType,
-    eventTimestamp:
-        eventTimestamp.present ? eventTimestamp.value : this.eventTimestamp,
+    eventTimestamp: eventTimestamp.present
+        ? eventTimestamp.value
+        : this.eventTimestamp,
     payloadJson: payloadJson.present ? payloadJson.value : this.payloadJson,
   );
   EventLog copyWithCompanion(EventLogsCompanion data) {
@@ -3458,12 +3484,12 @@ class EventLog extends DataClass implements Insertable<EventLog> {
       trialId: data.trialId.present ? data.trialId.value : this.trialId,
       eventId: data.eventId.present ? data.eventId.value : this.eventId,
       eventType: data.eventType.present ? data.eventType.value : this.eventType,
-      eventTimestamp:
-          data.eventTimestamp.present
-              ? data.eventTimestamp.value
-              : this.eventTimestamp,
-      payloadJson:
-          data.payloadJson.present ? data.payloadJson.value : this.payloadJson,
+      eventTimestamp: data.eventTimestamp.present
+          ? data.eventTimestamp.value
+          : this.eventTimestamp,
+      payloadJson: data.payloadJson.present
+          ? data.payloadJson.value
+          : this.payloadJson,
     );
   }
 
@@ -3803,12 +3829,12 @@ class $$LessonsTableTableManager
         TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer:
-              () => $$LessonsTableFilterComposer($db: db, $table: table),
-          createOrderingComposer:
-              () => $$LessonsTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer:
-              () => $$LessonsTableAnnotationComposer($db: db, $table: table),
+          createFilteringComposer: () =>
+              $$LessonsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LessonsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LessonsTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<String> id = const Value.absent(),
@@ -3853,20 +3879,18 @@ class $$LessonsTableTableManager
                 isDone: isDone,
                 rowid: rowid,
               ),
-          withReferenceMapper:
-              (p0) =>
-                  p0
-                      .map(
-                        (e) => (
-                          e.readTable<$LessonsTable, Lesson>(table),
-                          BaseReferences<_$AppDatabase, $LessonsTable, Lesson>(
-                            db,
-                            table,
-                            e,
-                          ),
-                        ),
-                      )
-                      .toList(),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$LessonsTable, Lesson>(table),
+                  BaseReferences<_$AppDatabase, $LessonsTable, Lesson>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
           prefetchHooksCallback: null,
         ),
       );
@@ -3892,6 +3916,7 @@ typedef $$DictionaryEntriesTableCreateCompanionBuilder =
       Value<String?> word,
       Value<String?> description,
       Value<String?> imageName,
+      Value<String> pronunciation,
       Value<int> rowid,
     });
 typedef $$DictionaryEntriesTableUpdateCompanionBuilder =
@@ -3900,6 +3925,7 @@ typedef $$DictionaryEntriesTableUpdateCompanionBuilder =
       Value<String?> word,
       Value<String?> description,
       Value<String?> imageName,
+      Value<String> pronunciation,
       Value<int> rowid,
     });
 
@@ -3929,6 +3955,11 @@ class $$DictionaryEntriesTableFilterComposer
 
   ColumnFilters<String> get imageName => $composableBuilder(
     column: $table.imageName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pronunciation => $composableBuilder(
+    column: $table.pronunciation,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -3961,6 +3992,11 @@ class $$DictionaryEntriesTableOrderingComposer
     column: $table.imageName,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get pronunciation => $composableBuilder(
+    column: $table.pronunciation,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$DictionaryEntriesTableAnnotationComposer
@@ -3985,6 +4021,11 @@ class $$DictionaryEntriesTableAnnotationComposer
 
   GeneratedColumn<String> get imageName =>
       $composableBuilder(column: $table.imageName, builder: (column) => column);
+
+  GeneratedColumn<String> get pronunciation => $composableBuilder(
+    column: $table.pronunciation,
+    builder: (column) => column,
+  );
 }
 
 class $$DictionaryEntriesTableTableManager
@@ -4016,18 +4057,12 @@ class $$DictionaryEntriesTableTableManager
         TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer:
-              () => $$DictionaryEntriesTableFilterComposer(
-                $db: db,
-                $table: table,
-              ),
-          createOrderingComposer:
-              () => $$DictionaryEntriesTableOrderingComposer(
-                $db: db,
-                $table: table,
-              ),
-          createComputedFieldComposer:
-              () => $$DictionaryEntriesTableAnnotationComposer(
+          createFilteringComposer: () =>
+              $$DictionaryEntriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DictionaryEntriesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DictionaryEntriesTableAnnotationComposer(
                 $db: db,
                 $table: table,
               ),
@@ -4037,12 +4072,14 @@ class $$DictionaryEntriesTableTableManager
                 Value<String?> word = const Value.absent(),
                 Value<String?> description = const Value.absent(),
                 Value<String?> imageName = const Value.absent(),
+                Value<String> pronunciation = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => DictionaryEntriesCompanion(
                 id: id,
                 word: word,
                 description: description,
                 imageName: imageName,
+                pronunciation: pronunciation,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -4051,30 +4088,28 @@ class $$DictionaryEntriesTableTableManager
                 Value<String?> word = const Value.absent(),
                 Value<String?> description = const Value.absent(),
                 Value<String?> imageName = const Value.absent(),
+                Value<String> pronunciation = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => DictionaryEntriesCompanion.insert(
                 id: id,
                 word: word,
                 description: description,
                 imageName: imageName,
+                pronunciation: pronunciation,
                 rowid: rowid,
               ),
-          withReferenceMapper:
-              (p0) =>
-                  p0
-                      .map(
-                        (e) => (
-                          e.readTable<$DictionaryEntriesTable, DictionaryEntry>(
-                            table,
-                          ),
-                          BaseReferences<
-                            _$AppDatabase,
-                            $DictionaryEntriesTable,
-                            DictionaryEntry
-                          >(db, table, e),
-                        ),
-                      )
-                      .toList(),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$DictionaryEntriesTable, DictionaryEntry>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $DictionaryEntriesTable,
+                    DictionaryEntry
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
           prefetchHooksCallback: null,
         ),
       );
@@ -4223,16 +4258,12 @@ class $$ConvertedFilesTableTableManager
         TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer:
-              () => $$ConvertedFilesTableFilterComposer($db: db, $table: table),
-          createOrderingComposer:
-              () =>
-                  $$ConvertedFilesTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer:
-              () => $$ConvertedFilesTableAnnotationComposer(
-                $db: db,
-                $table: table,
-              ),
+          createFilteringComposer: () =>
+              $$ConvertedFilesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ConvertedFilesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ConvertedFilesTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
@@ -4257,22 +4288,18 @@ class $$ConvertedFilesTableTableManager
                 extractedText: extractedText,
                 createdDate: createdDate,
               ),
-          withReferenceMapper:
-              (p0) =>
-                  p0
-                      .map(
-                        (e) => (
-                          e.readTable<$ConvertedFilesTable, ConvertedFile>(
-                            table,
-                          ),
-                          BaseReferences<
-                            _$AppDatabase,
-                            $ConvertedFilesTable,
-                            ConvertedFile
-                          >(db, table, e),
-                        ),
-                      )
-                      .toList(),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ConvertedFilesTable, ConvertedFile>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ConvertedFilesTable,
+                    ConvertedFile
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
           prefetchHooksCallback: null,
         ),
       );
@@ -4387,16 +4414,12 @@ class $$SystemConfigsTableTableManager
         TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer:
-              () => $$SystemConfigsTableFilterComposer($db: db, $table: table),
-          createOrderingComposer:
-              () =>
-                  $$SystemConfigsTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer:
-              () => $$SystemConfigsTableAnnotationComposer(
-                $db: db,
-                $table: table,
-              ),
+          createFilteringComposer: () =>
+              $$SystemConfigsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SystemConfigsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SystemConfigsTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<String> key = const Value.absent(),
@@ -4414,20 +4437,18 @@ class $$SystemConfigsTableTableManager
                 value: value,
                 rowid: rowid,
               ),
-          withReferenceMapper:
-              (p0) =>
-                  p0
-                      .map(
-                        (e) => (
-                          e.readTable<$SystemConfigsTable, SystemConfig>(table),
-                          BaseReferences<
-                            _$AppDatabase,
-                            $SystemConfigsTable,
-                            SystemConfig
-                          >(db, table, e),
-                        ),
-                      )
-                      .toList(),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SystemConfigsTable, SystemConfig>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $SystemConfigsTable,
+                    SystemConfig
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
           prefetchHooksCallback: null,
         ),
       );
@@ -4534,12 +4555,12 @@ class $$HighlightsTableTableManager
         TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer:
-              () => $$HighlightsTableFilterComposer($db: db, $table: table),
-          createOrderingComposer:
-              () => $$HighlightsTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer:
-              () => $$HighlightsTableAnnotationComposer($db: db, $table: table),
+          createFilteringComposer: () =>
+              $$HighlightsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$HighlightsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$HighlightsTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
@@ -4550,20 +4571,18 @@ class $$HighlightsTableTableManager
                 Value<int> id = const Value.absent(),
                 required String content,
               }) => HighlightsCompanion.insert(id: id, content: content),
-          withReferenceMapper:
-              (p0) =>
-                  p0
-                      .map(
-                        (e) => (
-                          e.readTable<$HighlightsTable, Highlight>(table),
-                          BaseReferences<
-                            _$AppDatabase,
-                            $HighlightsTable,
-                            Highlight
-                          >(db, table, e),
-                        ),
-                      )
-                      .toList(),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$HighlightsTable, Highlight>(table),
+                  BaseReferences<_$AppDatabase, $HighlightsTable, Highlight>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
           prefetchHooksCallback: null,
         ),
       );
@@ -4836,12 +4855,12 @@ class $$SessionsTableTableManager
         TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer:
-              () => $$SessionsTableFilterComposer($db: db, $table: table),
-          createOrderingComposer:
-              () => $$SessionsTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer:
-              () => $$SessionsTableAnnotationComposer($db: db, $table: table),
+          createFilteringComposer: () =>
+              $$SessionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SessionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SessionsTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<String> sessionId = const Value.absent(),
@@ -4902,20 +4921,18 @@ class $$SessionsTableTableManager
                 completed: completed,
                 rowid: rowid,
               ),
-          withReferenceMapper:
-              (p0) =>
-                  p0
-                      .map(
-                        (e) => (
-                          e.readTable<$SessionsTable, Session>(table),
-                          BaseReferences<
-                            _$AppDatabase,
-                            $SessionsTable,
-                            Session
-                          >(db, table, e),
-                        ),
-                      )
-                      .toList(),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SessionsTable, Session>(table),
+                  BaseReferences<_$AppDatabase, $SessionsTable, Session>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
           prefetchHooksCallback: null,
         ),
       );
@@ -5222,12 +5239,12 @@ class $$TrialLogsTableTableManager
         TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer:
-              () => $$TrialLogsTableFilterComposer($db: db, $table: table),
-          createOrderingComposer:
-              () => $$TrialLogsTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer:
-              () => $$TrialLogsTableAnnotationComposer($db: db, $table: table),
+          createFilteringComposer: () =>
+              $$TrialLogsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TrialLogsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TrialLogsTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<String?> sessionId = const Value.absent(),
@@ -5296,20 +5313,18 @@ class $$TrialLogsTableTableManager
                 invalidReason: invalidReason,
                 rowid: rowid,
               ),
-          withReferenceMapper:
-              (p0) =>
-                  p0
-                      .map(
-                        (e) => (
-                          e.readTable<$TrialLogsTable, TrialLog>(table),
-                          BaseReferences<
-                            _$AppDatabase,
-                            $TrialLogsTable,
-                            TrialLog
-                          >(db, table, e),
-                        ),
-                      )
-                      .toList(),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TrialLogsTable, TrialLog>(table),
+                  BaseReferences<_$AppDatabase, $TrialLogsTable, TrialLog>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
           prefetchHooksCallback: null,
         ),
       );
@@ -5467,12 +5482,12 @@ class $$EventLogsTableTableManager
         TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer:
-              () => $$EventLogsTableFilterComposer($db: db, $table: table),
-          createOrderingComposer:
-              () => $$EventLogsTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer:
-              () => $$EventLogsTableAnnotationComposer($db: db, $table: table),
+          createFilteringComposer: () =>
+              $$EventLogsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$EventLogsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$EventLogsTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<String?> trialId = const Value.absent(),
@@ -5505,20 +5520,18 @@ class $$EventLogsTableTableManager
                 payloadJson: payloadJson,
                 rowid: rowid,
               ),
-          withReferenceMapper:
-              (p0) =>
-                  p0
-                      .map(
-                        (e) => (
-                          e.readTable<$EventLogsTable, EventLog>(table),
-                          BaseReferences<
-                            _$AppDatabase,
-                            $EventLogsTable,
-                            EventLog
-                          >(db, table, e),
-                        ),
-                      )
-                      .toList(),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$EventLogsTable, EventLog>(table),
+                  BaseReferences<_$AppDatabase, $EventLogsTable, EventLog>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
           prefetchHooksCallback: null,
         ),
       );

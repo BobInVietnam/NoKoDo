@@ -130,6 +130,21 @@ class _LetterSearchScreenState extends State<LetterSearchScreen>
                       'Tìm chữ: Vòng ${viewModel.currentRound + 1}/${viewModel.totalRound}',
                       style: textTheme.displayMedium,
                     ),
+                    viewModel.currentState == GameState.IN_PROGRESS
+                        ? ElevatedButton.icon(
+                      onPressed:
+                      viewModel.hintRequested == 2
+                          ? null
+                          : () {
+                        viewModel.requestHint();
+                        if (viewModel.hintRequested == 1) {
+                          _hintController.forward(from: 0);
+                        }
+                      },
+                      icon: const Icon(Icons.lightbulb_outline),
+                      label: const Text("Gợi ý"),
+                    )
+                        : Container(),
                     if (viewModel.currentState == GameState.IN_PROGRESS)
                       Row(
                         children: [
@@ -153,35 +168,6 @@ class _LetterSearchScreenState extends State<LetterSearchScreen>
               // Main body area depending on GameState
               Expanded(child: _buildBody(context, viewModel)),
 
-              // Bottom Navigation Actions
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 16.0,
-                  horizontal: 24.0,
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-
-                    viewModel.currentState == GameState.IN_PROGRESS
-                        ? ElevatedButton.icon(
-                          onPressed:
-                              viewModel.hintRequested == 2
-                                  ? null
-                                  : () {
-                                    viewModel.requestHint();
-                                    if (viewModel.hintRequested == 1) {
-                                      _hintController.forward(from: 0);
-                                    }
-                                  },
-                          icon: const Icon(Icons.lightbulb_outline),
-                          label: const Text("Gợi ý"),
-                        )
-                        : Container(),
-
-                  ],
-                ),
-              ),
             ],
           ),
         ),

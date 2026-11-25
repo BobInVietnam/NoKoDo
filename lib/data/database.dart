@@ -23,6 +23,7 @@ class DictionaryEntries extends Table {
   TextColumn get word => text().nullable()();
   TextColumn get description => text().nullable()();
   TextColumn get imageName => text().nullable()();
+  TextColumn get pronunciation => text().withDefault(const Constant(''))();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -113,7 +114,24 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (migrator, from, to) async {
+      if (from < 2) {
+        await transaction(() async {
+          await migrator.addColumn(
+            dictionaryEntries,
+            dictionaryEntries.pronunciation,
+          );
+          await (delete(systemConfigs)
+                ..where((config) => config.key.equals('dictVersion')))
+              .go();
+        });
+      }
+    },
+  );
 
   static QueryExecutor _openConnection() {
     return driftDatabase(

@@ -29,6 +29,7 @@ abstract class LocalDatabase extends ChangeNotifier {
   );
   Future<DictionaryEntry?> getDictionaryEntryByWord(String word);
   Future<void> clearDictionary();
+  Future<void> replaceDictionary(List<DictionaryEntry> entries, String version);
   Future<void> setConfig(String key, String value);
   Future<String?> getConfig(String key);
   Future<int> insertHighlight(String text);
@@ -152,6 +153,19 @@ class TestLocalDatabase extends LocalDatabase {
 
   @override
   Future<void> clearDictionary() => _db.delete(_db.dictionaryEntries).go();
+
+  @override
+  Future<void> replaceDictionary(List<DictionaryEntry> entries, String version) {
+    return _db.transaction(() async {
+      if (entries.isNotEmpty) {
+        await clearDictionary();
+        for (final entry in entries) {
+          await insertDictionaryEntry(entry);
+        }
+      }
+      await setConfig('dictVersion', version);
+    });
+  }
 
   // ---------- SystemConfig ----------
   @override

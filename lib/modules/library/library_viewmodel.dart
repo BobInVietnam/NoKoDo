@@ -1,14 +1,10 @@
 import 'dart:async';
-import 'dart:convert';
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:nodyslexia/data/persistence.dart';
 import 'package:nodyslexia/data/repository_manager.dart';
 import 'package:nodyslexia/models/converted_file.dart';
 import 'package:nodyslexia/models/dictionary_entry.dart';
 import 'package:nodyslexia/utils/tts_service.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:path/path.dart' as p;
 
 class LibraryViewModel extends ChangeNotifier {
   final LocalDatabase localDatabase;
@@ -30,10 +26,9 @@ class LibraryViewModel extends ChangeNotifier {
   bool _hasMoreDictEntries = true;
   Timer? _searchDebounce;
 
-  // Update State Variables
-  bool _isDictUpdating = false;
-  double _dictUpdateProgress = 0.0;
-  String _dictUpdateStatus = "";
+  bool _disposed = false;
+  bool _wasDictUpdating = false;
+  int _dictionaryLoad = 0;
 
   // Getters
   List<ConvertedFile> get savedFiles => _savedFiles;
@@ -48,91 +43,29 @@ class LibraryViewModel extends ChangeNotifier {
   bool get hasMoreDictEntries => _hasMoreDictEntries;
 
   // Update Getters
-  bool get isDictUpdating => _isDictUpdating;
-  double get dictUpdateProgress => _dictUpdateProgress;
-  String get dictUpdateStatus => _dictUpdateStatus;
+  bool get isDictUpdating => repoManager.dictionarySyncStatus.value.updating;
+  double get dictUpdateProgress => repoManager.dictionarySyncStatus.value.progress;
+  String get dictUpdateStatus => repoManager.dictionarySyncStatus.value.message;
 
   LibraryViewModel({
     required this.localDatabase,
     required this.repoManager,
     required this.ttsService,
   }) {
-    loadSavedFiles();
-    _checkAndUpdateDictionary();
+    _wasDictUpdating = isDictUpdating;
+    repoManager.dictionarySyncStatus.addListener(_onDictionarySyncChanged);
+    unawaited(loadSavedFiles());
+    unawaited(loadInitialDictionary());
+    unawaited(repoManager.syncDictionary());
   }
 
-  Future<void> _checkAndUpdateDictionary() async {
-    final String localVersion =
-        await localDatabase.getConfig('dictVersion') ?? '';
-    await repoManager.getSystemConfig();
-    final String remoteVersion = repoManager.remoteDictVersion ?? 'v1';
-
-    debugPrint(
-      "DICTIONARY SYNC CHECK: local: '$localVersion', remote: '$remoteVersion'",
-    );
-    if (localVersion != remoteVersion) {
-      await _performDictionaryUpdate(remoteVersion);
+  void _onDictionarySyncChanged() {
+    final finished = _wasDictUpdating && !isDictUpdating;
+    _wasDictUpdating = isDictUpdating;
+    if (finished) {
+      unawaited(loadInitialDictionary());
     } else {
-      loadInitialDictionary();
-    }
-  }
-
-  Future<void> _performDictionaryUpdate(String remoteVersion) async {
-    _isDictUpdating = true;
-    _dictUpdateProgress = 0.0;
-    _dictUpdateStatus = "Đang tải dữ liệu từ máy chủ...";
-    notifyListeners();
-
-    try {
-      final Map<String, dynamic> data =
-          await repoManager.onlineDatabase.getDictionaryData();
-      final List<dynamic> entries = data['entries'] ?? [];
-      final int total = entries.length;
-
-      if (total > 0) {
-        // Clear local cache dictionary table
-        await localDatabase.clearDictionary();
-
-        final docDir = await getApplicationDocumentsDirectory();
-
-        for (int i = 0; i < total; i++) {
-          final entry = entries[i] as Map<String, dynamic>;
-          final DictionaryEntry newDictEntry = DictionaryEntry.fromMap(entry);
-          final String? imageData = entry['imageData'] ?? entry['image_data'];
-
-          // If raw base64 data is supplied, decode and save to app document path
-          if (imageData != null &&
-              imageData.isNotEmpty &&
-              newDictEntry.imageName.isNotEmpty) {
-            try {
-              final File file = File(
-                p.join(docDir.path, newDictEntry.imageName),
-              );
-              await file.writeAsBytes(base64Decode(imageData));
-            } catch (e) {
-              debugPrint("Error writing dictionary image file: $e");
-            }
-          }
-
-          // Insert clean DictionaryEntry mapping
-          await localDatabase.insertDictionaryEntry(newDictEntry);
-
-          _dictUpdateProgress = (i + 1) / total;
-          _dictUpdateStatus = "Đang lưu từ vựng: ${i + 1}/$total...";
-          notifyListeners();
-        }
-      }
-
-      // Overwrite version values
-      await localDatabase.setConfig('dictVersion', remoteVersion);
-      _dictUpdateStatus = "Hoàn thành!";
-    } catch (e) {
-      debugPrint("Error updating dictionary: $e");
-      _dictUpdateStatus = "Lỗi cập nhật: $e";
-    } finally {
-      _isDictUpdating = false;
       notifyListeners();
-      loadInitialDictionary();
     }
   }
 
@@ -148,7 +81,7 @@ class LibraryViewModel extends ChangeNotifier {
       _savedFiles = [];
     } finally {
       _isLoading = false;
-      notifyListeners();
+      if (!_disposed) notifyListeners();
     }
   }
 
@@ -169,6 +102,7 @@ class LibraryViewModel extends ChangeNotifier {
 
   /// Initial load or reset for the dictionary entries
   Future<void> loadInitialDictionary() async {
+    _dictionaryLoad++;
     _isDictLoading = true;
     _currentOffset = 0;
     _hasMoreDictEntries = true;
@@ -190,7 +124,7 @@ class LibraryViewModel extends ChangeNotifier {
 
   /// Pulls the next incremental segment of dictionary values from persistence records
   Future<void> loadNextDictionaryPage() async {
-    if (_isDictLoading || !_hasMoreDictEntries || _isDictUpdating) return;
+    if (_isDictLoading || !_hasMoreDictEntries || isDictUpdating) return;
 
     _isDictLoading = true;
     notifyListeners();
@@ -199,6 +133,7 @@ class LibraryViewModel extends ChangeNotifier {
   }
 
   Future<void> _fetchDictionaryPage() async {
+    final load = _dictionaryLoad;
     try {
       List<DictionaryEntry> fetchedPage;
 
@@ -215,6 +150,7 @@ class LibraryViewModel extends ChangeNotifier {
         );
       }
 
+      if (_disposed || load != _dictionaryLoad) return;
       if (fetchedPage.length < _pageSize) {
         _hasMoreDictEntries = false;
       }
@@ -224,8 +160,10 @@ class LibraryViewModel extends ChangeNotifier {
     } catch (e) {
       debugPrint("❌ [LibraryViewModel]: Dictionary fetch processing issue: $e");
     } finally {
-      _isDictLoading = false;
-      notifyListeners();
+      if (!_disposed && load == _dictionaryLoad) {
+        _isDictLoading = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -236,6 +174,8 @@ class LibraryViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
+    repoManager.dictionarySyncStatus.removeListener(_onDictionarySyncChanged);
     _searchDebounce?.cancel();
     super.dispose();
   }

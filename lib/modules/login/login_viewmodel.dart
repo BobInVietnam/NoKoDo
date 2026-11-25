@@ -1,4 +1,6 @@
 // lib/modules/login/login_viewmodel.dart
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:nodyslexia/data/repository_manager.dart';
 import 'package:nodyslexia/modules/settings/text_settings.dart';
@@ -92,6 +94,7 @@ class LoginViewModel extends ChangeNotifier {
   }
 
   void _onLoginSuccess() {
+    unawaited(repoManager.syncDictionary());
     debugPrint("${repoManager.currentStudent?.toMap()}");
     if (repoManager.currentStudent?.settings != null) {
       try {

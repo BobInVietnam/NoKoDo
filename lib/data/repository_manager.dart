@@ -1,8 +1,8 @@
 import 'dart:convert';
-import 'dart:io' show Platform;
+import 'dart:io' show File, Platform;
 import 'package:cross_file/cross_file.dart';
 import 'package:file_saver/file_saver.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show ValueListenable, kIsWeb;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:nodyslexia/models/student.dart';
@@ -14,6 +14,15 @@ import 'package:nodyslexia/data/remote_database.dart';
 import 'package:nodyslexia/models/unit.dart';
 import 'package:nodyslexia/utils/trial_logger.dart';
 import 'package:nodyslexia/models/converted_file.dart';
+import 'package:nodyslexia/models/dictionary_entry.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+
+typedef DictionarySyncStatus = ({
+  bool updating,
+  double progress,
+  String message,
+});
 
 class RepoManager extends ChangeNotifier {
   final RemoteDatabase onlineDatabase;
@@ -27,6 +36,13 @@ class RepoManager extends ChangeNotifier {
   String? remoteDictVersion;
   String appVersion = "undefined";
   String webVersion = "undefined";
+
+  final _dictionarySyncStatus = ValueNotifier<DictionarySyncStatus>(
+    (updating: false, progress: 0, message: ''),
+  );
+  ValueListenable<DictionarySyncStatus> get dictionarySyncStatus =>
+      _dictionarySyncStatus;
+  Future<void>? _dictionarySync;
 
   // Constructor Injection: Pass the dependencies here
   RepoManager({required this.onlineDatabase, required this.database});
@@ -127,8 +143,6 @@ class RepoManager extends ChangeNotifier {
 
       currentStudent = Student.fromMap(currentUserMap);
 
-      getSystemConfig();
-
       notifyListeners();
     } catch (e) {
       debugPrint('Authentication Error: $e');
@@ -203,7 +217,6 @@ class RepoManager extends ChangeNotifier {
           key: 'last_active_time',
           value: now.toString(),
         );
-        getSystemConfig();
         notifyListeners();
         return true;
       }
@@ -214,20 +227,80 @@ class RepoManager extends ChangeNotifier {
     }
   }
 
-  Future<void> getSystemConfig() async {
-    if (currentStudent == null) throw Exception("No student logged in.");
+  Future<String?> getSystemConfig() async {
+    if (currentStudent == null) return null;
 
     try {
       final configs = await onlineDatabase.getSystemConfig();
-      remoteDictVersion = configs['dictVersion'];
-      appVersion = configs['appVersion']!;
-      webVersion = configs['webVersion']!;
-      debugPrint(
-        "TESTING: Successfully loaded system config. "
-        "remoteDictVersion: $remoteDictVersion, appVersion: $appVersion, webVersion: $webVersion",
+      remoteDictVersion = configs['dictVersion'] ?? 'v1';
+      appVersion = configs['appVersion'] ?? appVersion;
+      webVersion = configs['webVersion'] ?? webVersion;
+      return remoteDictVersion;
+    } catch (e) {
+      debugPrint('Failed to fetch system config: $e');
+      return null;
+    }
+  }
+
+  Future<void> syncDictionary() {
+    if (currentStudent == null) return Future.value();
+    return _dictionarySync ??= _syncDictionary().whenComplete(() {
+      _dictionarySync = null;
+    });
+  }
+
+  Future<void> _syncDictionary() async {
+    try {
+      final version = await getSystemConfig();
+      if (version == null || await database.getConfig('dictVersion') == version) {
+        return;
+      }
+
+      _dictionarySyncStatus.value = (
+        updating: true,
+        progress: 0,
+        message: 'Đang tải dữ liệu từ máy chủ...',
+      );
+      final data = await onlineDatabase.getDictionaryData();
+      final rows = (data['entries'] as List).cast<Map<String, dynamic>>();
+      final entries = rows.map(DictionaryEntry.fromMap).toList();
+
+      final directory = kIsWeb || entries.isEmpty
+          ? null
+          : await getApplicationDocumentsDirectory();
+      for (var i = 0; i < entries.length; i++) {
+        final imageData = rows[i]['imageData'] ?? rows[i]['image_data'];
+        final imageName = entries[i].imageName;
+        if (directory != null &&
+            imageData is String &&
+            imageData.isNotEmpty &&
+            imageName.isNotEmpty &&
+            imageName == p.basename(imageName) &&
+            imageName != '.' &&
+            imageName != '..') {
+          final file = File(p.join(directory.path, imageName));
+          await file.writeAsBytes(base64Decode(imageData));
+        }
+        _dictionarySyncStatus.value = (
+          updating: true,
+          progress: (i + 1) / entries.length,
+          message: 'Đang xử lý từ vựng: ${i + 1}/${entries.length}...',
+        );
+      }
+
+      await database.replaceDictionary(entries, version);
+      _dictionarySyncStatus.value = (
+        updating: false,
+        progress: 1,
+        message: 'Hoàn thành!',
       );
     } catch (e) {
-      debugPrint("TESTING: Failed to fetch system config: $e");
+      debugPrint('Error updating dictionary: $e');
+      _dictionarySyncStatus.value = (
+        updating: false,
+        progress: 0,
+        message: 'Lỗi cập nhật: $e',
+      );
     }
   }
 
