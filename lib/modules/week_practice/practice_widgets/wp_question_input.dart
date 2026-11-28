@@ -3,6 +3,8 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_sound/flutter_sound.dart';
 import 'package:nodyslexia/customwigdets/adjustable_text.dart';
 import 'package:nodyslexia/customwigdets/read_content_button.dart';
 import 'package:nodyslexia/models/lesson_question.dart';
@@ -25,6 +27,31 @@ class QuestionInputSection extends StatelessWidget {
     required this.questionIndex,
     required this.onTextSelected,
   });
+
+  static Future<void> _playAnswerSound(bool isCorrect) async {
+    final asset = isCorrect ? 'correct.mp3' : 'incorrect.mp3';
+    try {
+      final data = await rootBundle.load('assets/sfx/$asset');
+      final player = FlutterSoundPlayer();
+      try {
+        await player.openPlayer();
+        final finished = Completer<void>();
+        await player.startPlayer(
+          fromDataBuffer: data.buffer.asUint8List(
+            data.offsetInBytes,
+            data.lengthInBytes,
+          ),
+          codec: Codec.mp3,
+          whenFinished: () => finished.complete(),
+        );
+        await finished.future.timeout(const Duration(seconds: 10));
+      } finally {
+        await player.closePlayer();
+      }
+    } catch (error) {
+      debugPrint('Week Practice sound playback failed ($asset): $error');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -50,6 +77,7 @@ class QuestionInputSection extends StatelessWidget {
       viewModel.submitAnswer(inputs);
       final isCorrect = viewModel.answerList[questionIndex].status ==
           WeekPracticeLessonViewModel.correct;
+      unawaited(_playAnswerSound(isCorrect));
       if (isCorrect && context.mounted) {
         final gifNumber = Random().nextInt(3) + 1;
         unawaited(
