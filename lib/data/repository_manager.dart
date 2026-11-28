@@ -508,7 +508,8 @@ class RepoManager extends ChangeNotifier {
     try {
       debugPrint("TESTING: RepoMan sending custom unit settings...");
       Map<String, dynamic> customSettings = await onlineDatabase
-          .getCustomSettings(currentStudent!.uid, unitId);
+          .getCustomSettings(currentStudent!.uid, unitId)
+          .timeout(_unitSyncTimeout);
       return customSettings;
     } catch (error) {
       debugPrint("$error");
@@ -527,36 +528,75 @@ class RepoManager extends ChangeNotifier {
     );
   }
 
-  Future<List<Unit>> getUnitList() async {
-    if (currentStudent == null) throw Exception("No student logged in.");
+  static const _unitSyncTimeout = Duration(seconds: 10);
+
+  Future<T> _syncUnitData<T>({
+    required String key,
+    required Future<Object> Function() fetch,
+    required T Function(Object? json) decode,
+    VoidCallback? onOffline,
+  }) async {
+    late final Object response;
+    late final T data;
+    try {
+      response = await fetch().timeout(_unitSyncTimeout);
+      data = decode(response);
+    } catch (error) {
+      debugPrint('Unit sync failed: $error');
+      final cached = await database.getConfig(key);
+      if (cached == null) rethrow;
+      final offlineData = decode(jsonDecode(cached));
+      onOffline?.call();
+      return offlineData;
+    }
 
     try {
-      debugPrint("TESTING: RepoMan getting unit list...");
-      final List<Map<String, Object?>> unitJson = await onlineDatabase.getUnitList(
-        currentStudent!.uid,
-        currentStudent!.classid
-      );
-      final units = unitJson.map((map) => Unit.fromMap(map)).toList();
-      return units;
+      await database.setConfig(key, jsonEncode(response));
     } catch (error) {
-      debugPrint("$error");
-      return [];
+      debugPrint('Unable to save unit data locally: $error');
     }
+    return data;
   }
 
-  Future<Map<String, dynamic>> getUnitDetail(String unitId) async {
-    if (currentStudent == null) throw Exception("No student logged in.");
+  Future<List<Unit>> getUnitList({VoidCallback? onOffline}) {
+    final student = currentStudent;
+    if (student == null) throw StateError('No student logged in.');
 
-    try {
-      debugPrint("TESTING: RepoMan getting unit list...");
-      Map<String, dynamic> units = await onlineDatabase.getUnitDetails(
-          currentStudent!.uid,
-          unitId
-      );
-      return units;
-    } catch (error) {
-      debugPrint("$error");
-      return {};
-    }
+    return _syncUnitData(
+      key: 'unit_list_${jsonEncode([student.uid, student.classid])}',
+      fetch: () => onlineDatabase.getUnitList(student.uid, student.classid),
+      decode: (json) => (json as List)
+          .map((unit) => Unit.fromMap(Map<String, Object?>.from(unit as Map)))
+          .toList(),
+      onOffline: onOffline,
+    );
+  }
+
+  Future<Map<String, dynamic>> getUnitDetail(
+    String unitId, {
+    VoidCallback? onOffline,
+  }) {
+    final student = currentStudent;
+    if (student == null) throw StateError('No student logged in.');
+
+    return _syncUnitData(
+      key: 'unit_detail_${jsonEncode([student.uid, student.classid, unitId])}',
+      fetch: () => onlineDatabase.getUnitDetails(student.uid, unitId),
+      decode: (json) {
+        final unit = Map<String, dynamic>.from(json as Map);
+        for (final field in [
+          'name', 'readingContent', 'shortenedReadingContent', 'author',
+        ]) {
+          if (unit[field] is! String) {
+            throw FormatException('Invalid unit field: $field');
+          }
+        }
+        for (final lesson in unit['lessons'] as List) {
+          Lesson.fromMap(Map<String, dynamic>.from(lesson as Map));
+        }
+        return unit;
+      },
+      onOffline: onOffline,
+    );
   }
 }

@@ -17,11 +17,34 @@ class UnitSelectionViewModel extends ChangeNotifier {
     fetchUnits();
   }
 
-  void fetchUnits() async {
+  bool _disposed = false;
+  String? syncMessage;
+
+  Future<void> fetchUnits() async {
     _loading = true;
-    _units = await repoManager.getUnitList();
-    debugPrint(_units.toString());
-    _loading = false;
-    notifyListeners();
+    syncMessage = null;
+    try {
+      var offline = false;
+      final units = await repoManager.getUnitList(onOffline: () => offline = true);
+      if (_disposed) return;
+      _units = units;
+      if (offline) {
+        syncMessage = 'Không thể đồng bộ. Đang dùng danh sách bài tập đã lưu.';
+      }
+    } catch (_) {
+      if (_disposed) return;
+      syncMessage = 'Không thể tải danh sách bài tập. Không có dữ liệu đã lưu.';
+    } finally {
+      if (!_disposed) {
+        _loading = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 }

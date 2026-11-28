@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:nodyslexia/modules/settings/text_settings.dart';
 import 'package:provider/provider.dart';
@@ -7,6 +9,10 @@ class AdjustableText extends StatelessWidget {
   final TextAlign? textAlign;
   final TextOverflow? overflow;
   final int? maxLines;
+  final double fontSizeOffset;
+  final double letterSpacingOffset;
+  final double wordSpacingOffset;
+  final int fontWeightOffset;
 
   // We accept the string and common Text parameters
   const AdjustableText(
@@ -15,6 +21,10 @@ class AdjustableText extends StatelessWidget {
     this.textAlign,
     this.overflow,
     this.maxLines,
+    this.fontSizeOffset = 0,
+    this.letterSpacingOffset = 0,
+    this.wordSpacingOffset = 0,
+    this.fontWeightOffset = 0,
   });
 
   @override
@@ -30,12 +40,14 @@ class AdjustableText extends StatelessWidget {
       overflow: overflow,
       maxLines: maxLines,
       style: TextStyle(
-        fontSize: settings.fontSize,
+        fontSize: math.max(1.0, settings.fontSize + fontSizeOffset),
         color: settings.color.withAlpha((255 * settings.fontOpacity).toInt()),
         fontFamily: settings.fontFamily,
-        letterSpacing: settings.letterSpacing,
-        wordSpacing: settings.wordSpacing,
-        fontWeight: settings.fontWeight,
+        letterSpacing: settings.letterSpacing + letterSpacingOffset,
+        wordSpacing: settings.wordSpacing + wordSpacingOffset,
+        fontWeight: FontWeight.values[
+          (settings.fontWeight.value ~/ 100 - 1 + fontWeightOffset).clamp(0, 8)
+        ],
       ),
     );
   }
@@ -45,6 +57,10 @@ class SelectableAdjustableText extends StatelessWidget {
   final String data;
   final TextAlign? textAlign;
   final int? maxLines;
+  final double fontSizeOffset;
+  final double letterSpacingOffset;
+  final double wordSpacingOffset;
+  final int fontWeightOffset;
   final void Function(String?, int)? onTextSelected;
   final List<String> temporaryHighlights;
   final int start;
@@ -62,6 +78,10 @@ class SelectableAdjustableText extends StatelessWidget {
     super.key,
     this.textAlign,
     this.maxLines,
+    this.fontSizeOffset = 0,
+    this.letterSpacingOffset = 0,
+    this.wordSpacingOffset = 0,
+    this.fontWeightOffset = 0,
     this.onTextSelected,
     this.temporaryHighlights = const [],
     this.onReadPressed,
@@ -192,14 +212,16 @@ class SelectableAdjustableText extends StatelessWidget {
           start, // tracked by progress indices
           end, // tracked by progress indices
           TextStyle(
-            fontSize: settings.fontSize,
+            fontSize: math.max(1.0, settings.fontSize + fontSizeOffset),
             color: settings.color.withAlpha(
               (255 * settings.fontOpacity).toInt(),
             ),
             fontFamily: settings.fontFamily,
-            letterSpacing: settings.letterSpacing,
-            wordSpacing: settings.wordSpacing,
-            fontWeight: settings.fontWeight,
+            letterSpacing: settings.letterSpacing + letterSpacingOffset,
+            wordSpacing: settings.wordSpacing + wordSpacingOffset,
+            fontWeight: FontWeight.values[
+          (settings.fontWeight.value ~/ 100 - 1 + fontWeightOffset).clamp(0, 8)
+        ],
           ),
           Colors.yellow[400]!, // Custom marker tint
           [...settings.highlights, ...temporaryHighlights],

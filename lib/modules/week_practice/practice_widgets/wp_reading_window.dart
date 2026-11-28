@@ -36,7 +36,17 @@ class WeekPracticeReadingWindow extends StatelessWidget {
         controller: viewModel.scrollController,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: List.generate(viewModel.paragraphs.length, (
+          children: [
+            if (viewModel.readingTitle.trim().isNotEmpty)
+              SelectableAdjustableText(
+                viewModel.readingTitle,
+                -1,
+                -1,
+                textAlign: TextAlign.center,
+                fontSizeOffset: 6,
+              ),
+            const SizedBox(height: 12),
+            ...List.generate(viewModel.paragraphs.length, (
               index,
               ) {
             final isSelected =
@@ -130,6 +140,7 @@ class WeekPracticeReadingWindow extends StatelessWidget {
               ),
             );
           }),
+          ],
         ),
       ),
     );

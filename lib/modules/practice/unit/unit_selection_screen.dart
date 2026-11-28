@@ -81,6 +81,14 @@ class UnitSelectionScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final viewModel = context.watch<UnitSelectionViewModel>();
+    final message = viewModel.syncMessage;
+    if (message != null) {
+      viewModel.syncMessage = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      });
+    }
     return  Scaffold(
       appBar: CustomAppBar(title: "Danh sách bài tập tuần"),
         body: SafeArea(

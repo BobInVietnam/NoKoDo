@@ -60,6 +60,22 @@ class _WeekPracticeScreenState extends State<WeekPracticeScreen> {
   Widget _buildScaffold(BuildContext context) {
     final viewModel = context.watch<WeekPracticeViewModel>();
 
+    final message = viewModel.unitSyncMessage;
+    if (message != null) {
+      viewModel.unitSyncMessage = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      });
+    }
+
+    if (viewModel.unitLoadFailed) {
+      return Scaffold(
+        appBar: CustomAppBar(title: 'Bài tập tuần', hideSettings: true),
+        body: const Center(child: Text('Không có bài tập đã lưu trên thiết bị.')),
+      );
+    }
+
     void onReturn(BuildContext context) {
       if (_showSettings) {
         _closeSettings(context);
@@ -73,12 +89,19 @@ class _WeekPracticeScreenState extends State<WeekPracticeScreen> {
       } else {
         NokodoSettings settings = context.read<NokodoSettings>();
         Map<String, dynamic> customSettings = settings.toMap();
-        viewModel.repoManager.sendCustomSettings(
-          viewModel.unitId,
-          customSettings,
+        unawaited(
+          viewModel.repoManager
+              .sendCustomSettings(viewModel.unitId, customSettings)
+              .catchError((Object error) {
+                debugPrint('Unable to sync unit settings: $error');
+              }),
         );
         settings.updateFromMap(viewModel.repoManager.currentStudent!.settings);
-        viewModel.repoManager.sendHighlightList();
+        unawaited(
+          viewModel.repoManager.sendHighlightList().catchError((Object error) {
+            debugPrint('Unable to sync highlights: $error');
+          }),
+        );
         Navigator.pop(context);
       }
     }

@@ -3,6 +3,7 @@ class Unit {
   final String name;
   final String description;
   final int dateCreated; // epoch seconds, same as Lesson/Test
+  final String readingTitle;
   final String readingContent;
   final String shortenedReadingContent;
   final String author;
@@ -13,6 +14,7 @@ class Unit {
     required this.name,
     required this.description,
     required this.dateCreated,
+    this.readingTitle = '',
     required this.readingContent,
     required this.shortenedReadingContent,
     required this.author,
@@ -25,6 +27,7 @@ class Unit {
       name: map['name'] as String,
       description: map['description'] as String,
       dateCreated: map['dateCreated'] as int,
+      readingTitle: map['readingTitle'] as String? ?? '',
       readingContent: map['readingContent'] as String,
       shortenedReadingContent: map['shortenedReadingContent'] as String,
       author: map['author'] as String,

@@ -22,6 +22,7 @@ class WeekPracticeViewModel extends ChangeNotifier {
   final WeekPracticeLessonViewModel lessonViewModel;
 
   String _unitName = "";
+  String _readingTitle = '';
   String _displayContent = "";
   String _content = "abc";
   String _shortContent = "a";
@@ -29,6 +30,7 @@ class WeekPracticeViewModel extends ChangeNotifier {
   bool _isLoading = true;
 
   String get unitName => _unitName;
+  String get readingTitle => _readingTitle;
   String get displayContent => _displayContent;
   String get author => _author;
   TtsMode _currentTtsMode = TtsMode.none;
@@ -68,6 +70,9 @@ class WeekPracticeViewModel extends ChangeNotifier {
   bool _isMessageUpdated = false;
   String _audioMessage = "Đã lưu audio trên CSDL";
 
+  String? unitSyncMessage;
+  bool unitLoadFailed = false;
+
   bool get isLoading => _isLoading;
   bool get scrolledToBottom => _scrolledToBottom;
   bool get hasReadParagraph => _hasReadParagraph;
@@ -81,9 +86,17 @@ class WeekPracticeViewModel extends ChangeNotifier {
     notifyListeners();
 
     try {
-      Map<String, dynamic> jsonContent = await repoManager.getUnitDetail(unitId);
+      var offline = false;
+      final jsonContent = await repoManager.getUnitDetail(
+        unitId,
+        onOffline: () => offline = true,
+      );
       if (_isDisposed) return;
+      if (offline) {
+        unitSyncMessage = 'Không thể đồng bộ. Đang dùng bài tập đã lưu.';
+      }
       _unitName = jsonContent["name"] as String;
+      _readingTitle = jsonContent['readingTitle'] as String? ?? '';
       _content = jsonContent["readingContent"] as String;
       _shortContent = jsonContent["shortenedReadingContent"] as String;
       _author = jsonContent["author"] as String;
@@ -106,6 +119,8 @@ class WeekPracticeViewModel extends ChangeNotifier {
       );
     } catch (e) {
       debugPrint("Error fetching lessons: $e");
+      unitLoadFailed = true;
+      unitSyncMessage = 'Không thể tải bài tập. Không có dữ liệu đã lưu.';
     } finally {
       if (!_isDisposed) {
         _displayContent = _content;
@@ -501,7 +516,7 @@ class WeekPracticeViewModel extends ChangeNotifier {
   @override
   void dispose() {
     _isDisposed = true;
-    repoManager.trialLogger.endTrial();
+    if (!isLoading && !unitLoadFailed) repoManager.trialLogger.endTrial();
     scrollController.dispose();
     lessonViewModel.dispose();
     _ttsService.removeListener(_onTtsChanged);
