@@ -81,6 +81,7 @@ flutter:
 
   assets:
     - assets/
+    - assets/gifs/
 
   fonts:
     - family: VniAvo
