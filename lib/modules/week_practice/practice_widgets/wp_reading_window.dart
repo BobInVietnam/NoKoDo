@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:nodyslexia/customwigdets/adjustable_text.dart';
+import 'package:nodyslexia/customwigdets/read_content_button.dart';
 import 'package:nodyslexia/modules/settings/text_settings.dart';
 import 'package:nodyslexia/modules/week_practice/practice_widgets/wp_lesson_viewmodel.dart';
 import 'package:nodyslexia/modules/week_practice/week_practice_viewmodel.dart';
@@ -38,12 +39,21 @@ class WeekPracticeReadingWindow extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (viewModel.readingTitle.trim().isNotEmpty)
-              SelectableAdjustableText(
-                viewModel.readingTitle,
-                -1,
-                -1,
-                textAlign: TextAlign.center,
-                fontSizeOffset: 6,
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Flexible(
+                    child: SelectableAdjustableText(
+                      viewModel.readingTitle,
+                      -1,
+                      -1,
+                      textAlign: TextAlign.center,
+                      fontSizeOffset: 6,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  ReadContentButton(title: viewModel.readingTitle),
+                ],
               ),
             const SizedBox(height: 12),
             ...List.generate(viewModel.paragraphs.length, (

@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/widgets.dart';
 
 import '../../data/repository_manager.dart';
+import '../../utils/answer_sound.dart';
 
 enum GameState { START, COUNTDOWN, IN_PROGRESS, FINISHED }
 
@@ -294,6 +295,7 @@ class LetterSearchViewModel extends ChangeNotifier {
     if (tappedChar == target) {
       _attempts++;
       _feedbackMessage = "Chính xác!";
+      unawaited(playAnswerSound(true));
       _gameTimer?.cancel();
       notifyListeners();
 
@@ -330,6 +332,7 @@ class LetterSearchViewModel extends ChangeNotifier {
       if (tappedChar.isNotEmpty) {
         _attempts++;
         _feedbackMessage = "Sai rồi! Hãy tìm tiếp.";
+        unawaited(playAnswerSound(false));
         notifyListeners();
 
         repoManager?.trialLogger.logEvent(

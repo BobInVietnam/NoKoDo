@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:nodyslexia/customwigdets/custom_app_bar.dart';
+import 'package:nodyslexia/customwigdets/read_content_button.dart';
 import 'package:nodyslexia/modules/letter_search/letter_search_viewmodel.dart';
 import 'package:provider/provider.dart';
 
@@ -238,137 +241,171 @@ class _LetterSearchScreenState extends State<LetterSearchScreen>
           children: [
             const SizedBox(height: 20),
             // Grid Display
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16.0),
-              child: Container(
-                width: 1200,
-                height: 440,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16.0),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.teal.withValues(alpha: 0.1),
-                      spreadRadius: 2,
-                      blurRadius: 8,
-                    ),
-                  ],
-                ),
-                padding: const EdgeInsets.all(12.0),
-                alignment: Alignment.center,
-                child: AnimatedBuilder(
-                  animation: _hintController,
-                  builder:
-                      (context, _) => Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: List.generate(viewModel.currentGridHeight, (
-                          rowIndex,
-                        ) {
-                          return Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            mainAxisSize: MainAxisSize.min,
-                            children: List.generate(
-                              viewModel.currentGridWidth,
-                              (colIndex) {
-                                final char =
-                                    viewModel.displayGrid[rowIndex][colIndex];
-                                final double cellSize =
-                                    viewModel.currentSize * 1.0;
+            Flexible(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                child: Container(
+                  width: 1200,
+                  height: 440,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16.0),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.teal.withValues(alpha: 0.1),
+                        spreadRadius: 2,
+                        blurRadius: 8,
+                      ),
+                    ],
+                  ),
+                  padding: const EdgeInsets.all(12.0),
+                  alignment: Alignment.center,
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final spacing = viewModel.currentSpacing;
+                      final columns = viewModel.currentGridWidth;
+                      final rows = viewModel.currentGridHeight;
+                      final availableCellSize = math.min(
+                        constraints.maxWidth / columns - 2 * spacing,
+                        constraints.maxHeight / rows - 2 * spacing,
+                      );
+                      final cellSize = math.min(
+                        viewModel.currentSize,
+                        math.max(1.0, availableCellSize),
+                      );
+                      final grid = AnimatedBuilder(
+                        animation: _hintController,
+                        builder:
+                            (context, _) => Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: List.generate(viewModel.currentGridHeight, (
+                                rowIndex,
+                              ) {
+                                return Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: List.generate(
+                                    viewModel.currentGridWidth,
+                                    (colIndex) {
+                                      final char =
+                                          viewModel.displayGrid[rowIndex][colIndex];
 
-                                return Padding(
-                                  padding: EdgeInsets.all(
-                                    viewModel.currentSpacing,
-                                  ),
-                                  child: SizedBox(
-                                    width: cellSize,
-                                    height: cellSize,
-                                    child: Material(
-                                      color:
-                                          viewModel.isInHintArea(
-                                                rowIndex,
-                                                colIndex,
-                                              )
-                                              ? (_hintColor.value ??
-                                                  Colors.transparent)
-                                              : Colors.transparent,
-                                      borderRadius: BorderRadius.circular(4.0),
-                                      child: InkWell(
-                                        borderRadius: BorderRadius.circular(
-                                          4.0,
+                                      return Padding(
+                                        padding: EdgeInsets.all(
+                                          viewModel.currentSpacing,
                                         ),
-                                        onTapDown:
-                                            (details) =>
-                                                viewModel.handleCellTap(
-                                                  rowIndex,
-                                                  colIndex,
-                                                  details.globalPosition.dx,
-                                                  details.globalPosition.dy,
+                                        child: SizedBox(
+                                          width: cellSize,
+                                          height: cellSize,
+                                          child: Material(
+                                            color:
+                                                viewModel.isInHintArea(
+                                                      rowIndex,
+                                                      colIndex,
+                                                    )
+                                                    ? (_hintColor.value ??
+                                                        Colors.transparent)
+                                                    : Colors.transparent,
+                                            borderRadius: BorderRadius.circular(4.0),
+                                            child: InkWell(
+                                              borderRadius: BorderRadius.circular(
+                                                4.0,
+                                              ),
+                                              onTapDown:
+                                                  (details) =>
+                                                      viewModel.handleCellTap(
+                                                        rowIndex,
+                                                        colIndex,
+                                                        details.globalPosition.dx,
+                                                        details.globalPosition.dy,
+                                                      ),
+                                              child: Center(
+                                                child: Text(
+                                                  char,
+                                                  style: textTheme.bodyLarge
+                                                      ?.copyWith(
+                                                        fontSize: cellSize,
+                                                        height: 1.0,
+                                                        color: viewModel.isTargetHint(rowIndex, colIndex)
+                                                            ? Colors.red.shade800 : Colors.black87,
+                                                        fontWeight: viewModel.isTargetHint(rowIndex, colIndex)
+                                                            ? FontWeight.bold : FontWeight.normal
+                                                      ),
                                                 ),
-                                        child: Center(
-                                          child: Text(
-                                            char,
-                                            style: textTheme.bodyLarge
-                                                ?.copyWith(
-                                                  fontSize:
-                                                      viewModel.currentSize,
-                                                  height: 1.0,
-                                                  color: viewModel.isTargetHint(rowIndex, colIndex)
-                                                      ? Colors.red.shade800 : Colors.black87,
-                                                  fontWeight: viewModel.isTargetHint(rowIndex, colIndex)
-                                                      ? FontWeight.bold : FontWeight.normal
-                                                ),
+                                              ),
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                    ),
+                                      );
+                                    },
                                   ),
                                 );
-                              },
+                              }),
                             ),
-                          );
-                        }),
-                      ),
+                      );
+                      if (availableCellSize >= cellSize) return grid;
+
+                      return SingleChildScrollView(
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: grid,
+                        ),
+                      );
+                    },
+                  ),
                 ),
               ),
             ),
             const SizedBox(height: 20),
-            Text(
-              "Ký tự cần tìm: ${viewModel.target}",
-              style: textTheme.displayMedium,
-            ),
-            const SizedBox(height: 16),
-            // Feedback status bar
-            Container(
-              height: 48,
-              alignment: Alignment.center,
-              child:
-                  feedback == null
-                      ? const SizedBox.shrink()
-                      : AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 24,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color:
-                              feedback == "Chính xác!"
-                                  ? Colors.green.shade100
-                                  : Colors.red.shade100,
-                          borderRadius: BorderRadius.circular(20),
-                        ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 12,
+                runSpacing: 8,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
                         child: Text(
-                          feedback,
-                          style: GoogleFonts.poppins(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color:
-                                feedback == "Chính xác!"
-                                    ? Colors.green.shade800
-                                    : Colors.red.shade800,
-                          ),
+                          "Ký tự cần tìm: ${viewModel.target}",
+                          style: textTheme.displayMedium,
                         ),
                       ),
+                      const SizedBox(width: 8),
+                      ReadContentButton(title: viewModel.target),
+                    ],
+                  ),
+                  if (feedback != null)
+                    AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color:
+                        feedback == "Chính xác!"
+                            ? Colors.green.shade100
+                            : Colors.red.shade100,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    feedback,
+                    style: GoogleFonts.poppins(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color:
+                          feedback == "Chính xác!"
+                              ? Colors.green.shade800
+                              : Colors.red.shade800,
+                    ),
+                  ),
+                ),
+                ],
+              ),
             ),
           ],
         );

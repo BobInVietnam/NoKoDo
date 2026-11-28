@@ -389,9 +389,25 @@ class EvaluationTestViewModel extends ChangeNotifier {
   }
 
   void _finishTest() {
+    if (currentState == EvalTestState.END) return;
+
     currentState = EvalTestState.END;
+    final trialLogger = repoManager?.trialLogger;
+    trialLogger?.logEvent(
+      eventType: 'RESULT_SETTINGS',
+      eventCode: 'resultsettings',
+      payload: {
+        'fontFamily': preferredFontFamily,
+        'fontSize': preferredFontSize,
+        'fontOpacity': preferredFontOpacity,
+        'wordSpacing': preferredWordSpacing,
+        'letterSpacing': preferredLetterSpacing,
+        'backgroundColorValue': preferredBackgroundColor.toARGB32(),
+        'colorValue': preferredTextColor.toARGB32(),
+      },
+    );
+    trialLogger?.endTrial();
     notifyListeners();
-    repoManager?.trialLogger.endTrial();
   }
 
   // --- RESULT METRICS ---
