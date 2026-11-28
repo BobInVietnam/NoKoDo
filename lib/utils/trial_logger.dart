@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import '../models/trial_log.dart';
 import '../models/event_log.dart';
@@ -10,11 +12,28 @@ class TrialLogger {
   TrialLog? _currentTrial;
   int _currentTrialEventIndex = 0;
   final List<EventLog> _eventBuffer = [];
+  Future<void> _localWrites = Future<void>.value();
 
   TrialLogger(this.repoManager);
 
   TrialLog? get currentTrial => _currentTrial;
   int get currentTrialEventIndex => _currentTrialEventIndex;
+
+  Future<void> _enqueueLocalWrite(String id, Future<void> Function() write) {
+    final result = _localWrites.then((_) => write());
+    _localWrites = result.catchError((Object error, StackTrace stack) {
+      debugPrint('TRIAL_LOGGER: Local save failed for $id: $error\n$stack');
+    });
+    return result;
+  }
+
+  Future<void> _syncTrial(TrialLog trial) async {
+    try {
+      await repoManager.onlineDatabase.sendTrialLog(trial);
+    } catch (error) {
+      debugPrint('TRIAL_LOGGER: Remote sync failed for ${trial.trialId}: $error');
+    }
+  }
 
   /// Flushes all pending event logs in the buffer to the remote server.
   Future<void> flushEvents() async {
@@ -24,7 +43,12 @@ class TrialLogger {
     debugPrint(
       "TRIAL_LOGGER: Flushing ${eventsToSend.length} event log(s) to remote database.",
     );
-    await repoManager.onlineDatabase.sendEventLogsBatch(eventsToSend);
+    try {
+      await repoManager.onlineDatabase.sendEventLogsBatch(eventsToSend);
+    } catch (error) {
+      _eventBuffer.insertAll(0, eventsToSend);
+      debugPrint('TRIAL_LOGGER: Remote event sync failed: $error');
+    }
   }
 
   /// Starts a new trial for the current active session.
@@ -68,11 +92,11 @@ class TrialLogger {
 
     debugPrint("TRIAL_LOGGER: Started trial $trialId ($trialType)");
 
-    // Save locally
-    repoManager.database.saveTrialLog(_currentTrial!);
-
-    // Sync online
-    repoManager.onlineDatabase.sendTrialLog(_currentTrial!);
+    final startedTrial = TrialLog.fromMap(_currentTrial!.toMap());
+    unawaited(
+      _enqueueLocalWrite(trialId, () => repoManager.database.saveTrialLog(startedTrial)),
+    );
+    unawaited(_syncTrial(startedTrial));
 
     return _currentTrial;
   }
@@ -91,6 +115,18 @@ class TrialLogger {
       return null;
     }
 
+    final eventLog = _createEvent(eventType, eventCode, payload);
+    unawaited(
+      _enqueueLocalWrite(eventLog.eventId, () => repoManager.database.saveEventLog(eventLog)),
+    );
+    _eventBuffer.add(eventLog);
+    if (_eventBuffer.length >= 10) {
+      unawaited(flushEvents());
+    }
+    return eventLog;
+  }
+
+  EventLog _createEvent(String eventType, String eventCode, Map<String, dynamic> payload) {
     _currentTrialEventIndex++;
     final String paddedEventIndex = _currentTrialEventIndex.toString().padLeft(
       3,
@@ -109,17 +145,6 @@ class TrialLogger {
 
     debugPrint("TRIAL_LOGGER: Logged event $eventId");
 
-    // Save locally immediately
-    repoManager.database.saveEventLog(eventLog);
-
-    // Buffer for batch sending online
-    _eventBuffer.add(eventLog);
-
-    // If 10 events have accumulated, flush batch to server
-    if (_eventBuffer.length >= 10) {
-      flushEvents();
-    }
-
     return eventLog;
   }
 
@@ -135,14 +160,10 @@ class TrialLogger {
     if (_currentTrial == null) return;
 
     final trialToClose = _currentTrial!;
-    _currentTrial = null; // Mark null to prevent double-ending
-
-    // Log the END event first before closing
-    _currentTrial = trialToClose; // temporarily restore to log END event
-    logEvent(eventType: 'END', eventCode: 'end', payload: {});
+    final endEvent = _createEvent('END', 'end', {});
     _currentTrial = null;
 
-    trialToClose.trialEndTime = DateTime.now().millisecondsSinceEpoch;
+    trialToClose.trialEndTime = endEvent.eventTimestamp;
     trialToClose.validTrial = validTrial;
     trialToClose.assistanceGiven = assistanceGiven;
     trialToClose.interrupted = interrupted;
@@ -154,13 +175,13 @@ class TrialLogger {
       "TRIAL_LOGGER: Ended trial ${trialToClose.trialId} at ${trialToClose.trialEndTime}",
     );
 
-    // Flush all accumulated event logs (including END event) to server
+    await _enqueueLocalWrite(
+      trialToClose.trialId,
+      () => repoManager.database.finishTrialLog(trialToClose, endEvent),
+    );
+
+    _eventBuffer.add(endEvent);
     await flushEvents();
-
-    // Save updated trial locally
-    await repoManager.database.saveTrialLog(trialToClose);
-
-    // Sync updated trial online
-    await repoManager.onlineDatabase.sendTrialLog(trialToClose);
+    await _syncTrial(trialToClose);
   }
 }

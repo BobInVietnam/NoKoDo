@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'dart:typed_data';
+import 'package:archive/archive.dart';
 import 'package:file_saver/file_saver.dart';
 import 'package:flutter/material.dart';
 import 'package:nodyslexia/utils/usage_time_tracker.dart';
@@ -82,7 +82,7 @@ class StatisticsViewmodel extends ChangeNotifier {
     return '"$escaped"';
   }
 
-  Future<List<String>> exportCsvFiles() async {
+  Future<String?> exportZip() async {
     final localDb = _repoManager.database;
 
     final sessions = await localDb.getAllSessions();
@@ -123,35 +123,18 @@ class StatisticsViewmodel extends ChangeNotifier {
       );
     }
 
-    final sessionBytes = Uint8List.fromList(
-      utf8.encode(sessionCsvContent.toString()),
-    );
-    final trialBytes = Uint8List.fromList(
-      utf8.encode(trialCsvContent.toString()),
-    );
-    final eventBytes = Uint8List.fromList(
-      utf8.encode(eventCsvContent.toString()),
-    );
+    final archive = Archive()
+      ..addFile(ArchiveFile.string('sessions_export.csv', sessionCsvContent.toString()))
+      ..addFile(ArchiveFile.string('trials_export.csv', trialCsvContent.toString()))
+      ..addFile(ArchiveFile.string('events_export.csv', eventCsvContent.toString()));
 
-    final sessionPath = await FileSaver.instance.saveFile(
-      name: 'sessions_export.csv',
-      bytes: sessionBytes,
-      mimeType: MimeType.csv,
+    return FileSaver.instance.saveAs(
+      name: 'nokodo_export',
+      fileExtension: 'zip',
+      bytes: ZipEncoder().encodeBytes(archive),
+      mimeType: MimeType.custom,
+      customMimeType: 'application/zip',
     );
-
-    final trialPath = await FileSaver.instance.saveFile(
-      name: 'trials_export.csv',
-      bytes: trialBytes,
-      mimeType: MimeType.csv,
-    );
-
-    final eventPath = await FileSaver.instance.saveFile(
-      name: 'events_export.csv',
-      bytes: eventBytes,
-      mimeType: MimeType.csv,
-    );
-
-    return [sessionPath, trialPath, eventPath];
   }
 
   @override

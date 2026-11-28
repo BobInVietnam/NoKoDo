@@ -22,8 +22,22 @@ class WeekPracticeScreen extends StatefulWidget {
 }
 
 class _WeekPracticeScreenState extends State<WeekPracticeScreen> {
-  bool _showSettings = false;
+  Map<String, dynamic>? _settingsBeforeOpening;
 
+  bool get _showSettings => _settingsBeforeOpening != null;
+
+  void _closeSettings(BuildContext context) {
+    final before = _settingsBeforeOpening;
+    if (before == null) return;
+
+    final after = context.read<NokodoSettings>().toMap();
+    setState(() => _settingsBeforeOpening = null);
+    context.read<WeekPracticeViewModel>().repoManager.trialLogger.logEvent(
+      eventType: 'SETTINGS_CHANGED',
+      eventCode: 'settings',
+      payload: {'from': before, 'to': after},
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -48,7 +62,7 @@ class _WeekPracticeScreenState extends State<WeekPracticeScreen> {
 
     void onReturn(BuildContext context) {
       if (_showSettings) {
-        setState(() => _showSettings = false);
+        _closeSettings(context);
         return;
       }
       final viewModel = context.read<WeekPracticeViewModel>();
@@ -74,7 +88,12 @@ class _WeekPracticeScreenState extends State<WeekPracticeScreen> {
         title: viewModel.unitName,
         syncEnabled: false,
         onSettingsToggled: (_) {
-          setState(() => _showSettings = !_showSettings);
+          if (_showSettings) {
+            _closeSettings(context);
+          } else {
+            final before = context.read<NokodoSettings>().toMap();
+            setState(() => _settingsBeforeOpening = before);
+          }
           viewModel.updateQuestionSelection(null);
         },
         onReturn: (context) => onReturn(context),

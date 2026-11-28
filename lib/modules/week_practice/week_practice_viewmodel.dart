@@ -331,12 +331,22 @@ class WeekPracticeViewModel extends ChangeNotifier {
 
   void toggleParagraphLayout() {
     _areParagraphsDivided = !_areParagraphsDivided;
+    repoManager.trialLogger.logEvent(
+      eventType: 'TOGGLE_PARAGRAPH_DIVIDE',
+      eventCode: 'pgdivide',
+      payload: {'state': _areParagraphsDivided},
+    );
     _refreshParagraphs();
   }
 
   void toggleSimplify() {
     _isSimplified = !_isSimplified;
     _displayContent = _isSimplified ? _shortContent : _content;
+    repoManager.trialLogger.logEvent(
+      eventType: 'TOGGLE_SIMPLIFICATION',
+      eventCode: 'simplify',
+      payload: {'state': _isSimplified},
+    );
     _refreshParagraphs();
   }
 

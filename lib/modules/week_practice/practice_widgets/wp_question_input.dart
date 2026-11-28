@@ -42,14 +42,35 @@ class QuestionInputSection extends StatelessWidget {
     }
 
     bool? submit(List<String> inputs) {
-      if (locked ||
-          !identical(answers, viewModel.answerList) ||
-          questionIndex != viewModel.currentQuestionIndex) {
+      if (!identical(answers, viewModel.answerList) ||
+          questionIndex != viewModel.currentQuestionIndex ||
+          answers[questionIndex].status == WeekPracticeLessonViewModel.correct) {
         return null;
       }
       viewModel.submitAnswer(inputs);
-      return viewModel.answerList[questionIndex].status ==
+      final isCorrect = viewModel.answerList[questionIndex].status ==
           WeekPracticeLessonViewModel.correct;
+      if (isCorrect && context.mounted) {
+        final gifNumber = Random().nextInt(3) + 1;
+        unawaited(
+          showDialog<void>(
+            context: context,
+            builder: (context) => Dialog(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Image.asset(
+                  'assets/gifs/agree$gifNumber.gif',
+                  width: 280,
+                  height: 280,
+                  fit: BoxFit.contain,
+                  semanticLabel: 'Chính xác!',
+                ),
+              ),
+            ),
+          ),
+        );
+      }
+      return isCorrect;
     }
 
     final Widget input = switch (question.type) {

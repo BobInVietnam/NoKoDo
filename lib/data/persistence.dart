@@ -41,6 +41,7 @@ abstract class LocalDatabase extends ChangeNotifier {
   Future<Session?> getSessionById(String sessionId);
   Future<List<Session>> getAllSessions();
   Future<void> saveTrialLog(TrialLog trial);
+  Future<void> finishTrialLog(TrialLog trial, EventLog endEvent);
   Future<TrialLog?> getTrialLogById(String trialId);
   Future<List<TrialLog>> getTrialLogsBySession(String sessionId);
   Future<List<TrialLog>> getAllTrialLogs();
@@ -52,9 +53,10 @@ abstract class LocalDatabase extends ChangeNotifier {
 class TestLocalDatabase extends LocalDatabase {
   static final TestLocalDatabase _instance = TestLocalDatabase._internal();
   factory TestLocalDatabase() => _instance;
-  TestLocalDatabase._internal();
+  TestLocalDatabase._internal() : _db = d.AppDatabase();
+  TestLocalDatabase.withDatabase(this._db);
 
-  final d.AppDatabase _db = d.AppDatabase();
+  final d.AppDatabase _db;
 
   // Drift rows -> model maps (column names match the model map keys)
   Map<String, Object?> _map(Insertable<dynamic> row) =>
@@ -261,6 +263,14 @@ class TestLocalDatabase extends LocalDatabase {
           mode: InsertMode.insertOrReplace,
         );
     debugPrint("DATABASE: Saved/replaced TrialLog ${trial.trialId}");
+  }
+
+  @override
+  Future<void> finishTrialLog(TrialLog trial, EventLog endEvent) {
+    return _db.transaction(() async {
+      await saveTrialLog(trial);
+      await saveEventLog(endEvent);
+    });
   }
 
   @override

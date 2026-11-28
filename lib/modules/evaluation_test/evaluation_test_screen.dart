@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:nodyslexia/customwigdets/custom_app_bar.dart';
+import 'package:nodyslexia/customwigdets/read_content_button.dart';
 import 'package:nodyslexia/data/repository_manager.dart';
 import 'package:nodyslexia/modules/evaluation_test/evaluation_test_viewmodel.dart';
 import 'package:nodyslexia/modules/settings/text_settings.dart';
@@ -115,17 +116,26 @@ class EvaluationTestScreen extends StatelessWidget {
                   ),
                 ],
               ),
-              child: Text(
-                "Bài kiểm tra này giúp đánh giá khả năng nhận diện chữ cái và tìm ra định dạng hiển thị văn bản phù hợp nhất với em (phông chữ, kích thước, khoảng cách và màu nền).\n\nHãy bấm bắt đầu để tiến hành bài kiểm tra!",
-                style:
-                    textTheme.bodyMedium?.copyWith(
-                      fontSize: 20,
-                      height: 1.5,
-                      color: Colors.grey[800],
-                    ) ??
-                    const TextStyle(fontSize: 18, height: 1.5),
-                textAlign: TextAlign.center,
-              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      "Bài kiểm tra này giúp đánh giá khả năng nhận diện chữ cái và tìm ra định dạng hiển thị văn bản phù hợp nhất với em (phông chữ, kích thước, khoảng cách và màu nền).\n\nHãy bấm bắt đầu để tiến hành bài kiểm tra!",
+                      style:
+                      textTheme.bodyMedium?.copyWith(
+                        fontSize: 20,
+                        height: 1.5,
+                        color: Colors.grey[800],
+                      ) ??
+                          const TextStyle(fontSize: 18, height: 1.5),
+                      textAlign: TextAlign.center,
+                    )
+                  ),
+                  ReadContentButton(
+                    title: "Bài kiểm tra này giúp đánh giá khả năng nhận diện chữ cái và tìm ra định dạng hiển thị văn bản phù hợp nhất với em (phông chữ, kích thước, khoảng cách và màu nền).\n\nHãy bấm bắt đầu để tiến hành bài kiểm tra!",
+                  )
+                ]
+              )
             ),
             const SizedBox(height: 32),
             ElevatedButton(
@@ -159,6 +169,7 @@ class EvaluationTestScreen extends StatelessWidget {
               TextSpan(text: " mà em thấy dễ đọc nhất"),
             ]
             : [TextSpan(text: "Hãy chọn câu/từ mà em thấy dễ nhìn nhất")];
+    final instruction = TextSpan(children: headerText).toPlainText();
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
@@ -179,18 +190,25 @@ class EvaluationTestScreen extends StatelessWidget {
                 ),
               ],
             ),
-            child: Text.rich(
-              TextSpan(
-                style:
-                    textTheme.bodyLarge?.copyWith(
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black87,
-                    ) ??
-                    const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-                children: headerText,
-              ),
-              textAlign: TextAlign.center,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text.rich(
+                    TextSpan(
+                      style:
+                      textTheme.bodyLarge?.copyWith(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black87,
+                      ) ??
+                          const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                      children: headerText,
+                    ),
+                    textAlign: TextAlign.center,
+                  )
+                ),
+                ReadContentButton(title: instruction),
+              ],
             ),
           ),
 
