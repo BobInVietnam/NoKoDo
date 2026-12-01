@@ -81,7 +81,7 @@ class WeekPracticeViewModel extends ChangeNotifier {
   bool get isMessageUpdated => _isMessageUpdated;
   String get audioMessage => _audioMessage;
 
-  Future<void> _fetchUnitContents(Map<String, dynamic>? customSettings) async {
+  Future<void> _fetchUnitContents(Map<String, dynamic> initialSettings) async {
     _isLoading = true;
     notifyListeners();
 
@@ -114,7 +114,7 @@ class WeekPracticeViewModel extends ChangeNotifier {
         eventCode: 'shown',
         payload: {
           'content': _content,
-          'initialSettings': customSettings ?? repoManager.currentStudent?.settings ?? {},
+          'initialSettings': initialSettings,
         },
       );
     } catch (e) {
@@ -165,10 +165,10 @@ class WeekPracticeViewModel extends ChangeNotifier {
     required this._ttsService,
     required this._localDatabase,
     required this.audioRecorder,
-    Map<String, dynamic>? customSettings,
+    required Map<String, dynamic> initialSettings,
   }) : lessonViewModel = WeekPracticeLessonViewModel(repoManager.trialLogger) {
     scrollController.addListener(_onScroll);
-    _fetchUnitContents(customSettings);
+    _fetchUnitContents(initialSettings);
     _initializeTts();
   }
 

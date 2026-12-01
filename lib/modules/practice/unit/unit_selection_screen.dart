@@ -26,6 +26,7 @@ class UnitSelectionScreen extends StatelessWidget {
     );
     debugPrint(customSettings.toString());
     await settings.updateFromMap(customSettings);
+    final initialSettings = settings.toMap();
 
     if (context.mounted) {
       Navigator.push(
@@ -36,6 +37,7 @@ class UnitSelectionScreen extends StatelessWidget {
                 create: (innerContext) =>
                     WeekPracticeViewModel(
                       unitId: unit.id,
+                      initialSettings: initialSettings,
                       repoManager: innerContext.read<RepoManager>(),
                       ttsService: innerContext.read<TtsService>(),
                       localDatabase: innerContext.read<LocalDatabase>(),
