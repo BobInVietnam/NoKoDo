@@ -28,6 +28,7 @@ class WeekPracticeViewModel extends ChangeNotifier {
   String _shortContent = "a";
   String _author = "a";
   bool _isLoading = true;
+  String? _readingTrialId;
 
   String get unitName => _unitName;
   String get readingTitle => _readingTitle;
@@ -104,19 +105,8 @@ class WeekPracticeViewModel extends ChangeNotifier {
         (jsonContent["lessons"] as List).map((map) => Lesson.fromMap(map)).toList(),
       );
 
-      repoManager.trialLogger.startTrial(
-        trialType: 'READING',
-        trialCode: 'r',
-        trialName: unitName,
-      );
-      repoManager.trialLogger.logEvent(
-        eventType: 'STIMULUS_SHOWN',
-        eventCode: 'shown',
-        payload: {
-          'content': _content,
-          'initialSettings': initialSettings,
-        },
-      );
+      _displayContent = _content;
+      startReadingTrial(initialSettings);
     } catch (e) {
       debugPrint("Error fetching lessons: $e");
       unitLoadFailed = true;
@@ -129,6 +119,35 @@ class WeekPracticeViewModel extends ChangeNotifier {
         notifyListeners();
       }
     }
+  }
+
+  void startReadingTrial(Map<String, dynamic> initialSettings) {
+    final logger = repoManager.trialLogger;
+    if (_isDisposed || logger.currentTrial != null) return;
+
+    _readingTrialId = logger.startTrial(
+      trialType: 'READING',
+      trialCode: 'r',
+      trialName: unitName,
+    )?.trialId;
+    logger.logEvent(
+      eventType: 'STIMULUS_SHOWN',
+      eventCode: 'shown',
+      payload: {
+        'content': _displayContent,
+        'initialSettings': initialSettings,
+      },
+    );
+  }
+
+  void endReadingTrial() {
+    final logger = repoManager.trialLogger;
+    if (_readingTrialId == null ||
+        logger.currentTrial?.trialId != _readingTrialId) {
+      return;
+    }
+    _readingTrialId = null;
+    logger.endTrial();
   }
 
   Future<void> _initializeTts() async {
@@ -516,7 +535,7 @@ class WeekPracticeViewModel extends ChangeNotifier {
   @override
   void dispose() {
     _isDisposed = true;
-    if (!isLoading && !unitLoadFailed) repoManager.trialLogger.endTrial();
+    endReadingTrial();
     scrollController.dispose();
     lessonViewModel.dispose();
     _ttsService.removeListener(_onTtsChanged);

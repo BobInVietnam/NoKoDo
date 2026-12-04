@@ -79,6 +79,8 @@ class LetterSearchViewModel extends ChangeNotifier {
 
   double _elapsedSeconds = 0.0;
   Timer? _gameTimer;
+  Timer? _roundAdvanceTimer;
+  String? _trialId;
 
   int _attempts = 0;
   String? _feedbackMessage;
@@ -164,11 +166,11 @@ class LetterSearchViewModel extends ChangeNotifier {
   void startGame() {
     _currentRound = 0;
     _results = [];
-    repoManager?.trialLogger.startTrial(
+    _trialId = repoManager?.trialLogger.startTrial(
       trialType: 'LETTER_SEARCH',
       trialCode: 's',
       trialName: lessonName,
-    );
+    )?.trialId;
     _startCountdown();
   }
 
@@ -318,14 +320,14 @@ class LetterSearchViewModel extends ChangeNotifier {
         "attempts": _attempts,
       });
 
-      Future.delayed(const Duration(milliseconds: 1200), () {
+      _roundAdvanceTimer = Timer(const Duration(milliseconds: 1200), () {
         if (_currentRound + 1 < _totalRounds) {
           _currentRound++;
           _startCountdown();
         } else {
           _currentState = GameState.FINISHED;
+          closeTrial();
           notifyListeners();
-          repoManager?.trialLogger.endTrial();
         }
       });
     } else {
@@ -350,11 +352,21 @@ class LetterSearchViewModel extends ChangeNotifier {
     }
   }
 
-  @override
-  void dispose() {
-    repoManager?.trialLogger.endTrial();
+  void closeTrial() {
     _countdownTimer?.cancel();
     _gameTimer?.cancel();
+    _roundAdvanceTimer?.cancel();
+    final logger = repoManager?.trialLogger;
+    if (_trialId != null && logger?.currentTrial?.trialId == _trialId) {
+      final completed = _currentState == GameState.FINISHED;
+      _trialId = null;
+      logger!.endTrial(validTrial: completed, interrupted: !completed);
+    }
+  }
+
+  @override
+  void dispose() {
+    closeTrial();
     super.dispose();
   }
 }

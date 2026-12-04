@@ -19,12 +19,18 @@ class WeekPracticeSelectionWindow extends StatelessWidget {
         padding: EdgeInsets.all(6),
         child: ElevatedButton(
           onPressed: () async {
+            viewModel.logLessonOpened(lesson);
             if (lesson.type == 0 || lesson.type == 1) {
               final launcher = PracticeDetailsViewModel(lesson: lesson);
+              final weekPractice = context.read<WeekPracticeViewModel>();
+              if (lesson.type == 1) weekPractice.endReadingTrial();
               try {
                 await launcher.startLesson(context);
               } finally {
                 launcher.dispose();
+                if (lesson.type == 1 && context.mounted) {
+                  weekPractice.startReadingTrial(settings.toMap());
+                }
               }
             } else {
               viewModel.selectLesson(index);

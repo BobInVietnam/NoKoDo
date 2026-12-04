@@ -24,6 +24,8 @@ class WeekPracticeScreen extends StatefulWidget {
 class _WeekPracticeScreenState extends State<WeekPracticeScreen> {
   Map<String, dynamic>? _settingsBeforeOpening;
 
+  bool _expandReading = false;
+
   bool get _showSettings => _settingsBeforeOpening != null;
 
   void _closeSettings(BuildContext context) {
@@ -129,6 +131,7 @@ class _WeekPracticeScreenState extends State<WeekPracticeScreen> {
               Expanded(
                 child: LayoutBuilder(
                   builder: (context, constraints) {
+                    final expandReading = _expandReading && !_showSettings;
                     return Row(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -138,7 +141,7 @@ class _WeekPracticeScreenState extends State<WeekPracticeScreen> {
                           curve: Curves.easeInOut,
                           width: viewModel.isReadingHidden && !_showSettings
                               ? 0
-                              : constraints.maxWidth * 0.55,
+                              : constraints.maxWidth * (expandReading ? 1 : 0.55),
                           child: ClipRect(
                             child: Padding(
                               padding: const EdgeInsets.all(16),
@@ -149,49 +152,70 @@ class _WeekPracticeScreenState extends State<WeekPracticeScreen> {
 
                         // Right panel automatically expands
                         Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: IndexedStack(
-                              index: _showSettings ? 1 : 0,
-                              sizing: StackFit.expand,
-                              children: [
-                                Consumer<WeekPracticeLessonViewModel>(
-                                  builder: (context, lessonViewModel, child) {
-                                    return ExcludeFocus(
-                                      excluding: _showSettings,
-                                      child: lessonViewModel.currentLessonIndex != -1
-                                          ? PageView.builder(
-                                              key: ValueKey(lessonViewModel.currentLessonIndex),
-                                              controller: lessonViewModel.pageController,
-                                              physics: const NeverScrollableScrollPhysics(),
-                                              itemCount: lessonViewModel.lessonQuestionList.length,
-                                              onPageChanged: (index) {
-                                                viewModel.updateQuestionSelection(null);
-                                                lessonViewModel.onQuestionPageChanged(index);
-                                              },
-                                              itemBuilder: (context, index) =>
-                                                  WeekPracticeWindow(
-                                                    question: lessonViewModel.lessonQuestionList[index],
-                                                    questionIndex: index,
-                                                    onTextSelected: (text) {
-                                                      if (!_showSettings &&
-                                                          index == lessonViewModel.currentQuestionIndex) {
-                                                        viewModel.updateQuestionSelection(text);
-                                                      }
-                                                    },
+                          child: Offstage(
+                            offstage: expandReading,
+                            child: ExcludeFocus(
+                              excluding: expandReading,
+                              child: LayoutBuilder(
+                                builder: (context, rightConstraints) {
+                                  final splitWidth = constraints.maxWidth * 0.45;
+                                  return ClipRect(
+                                    child: OverflowBox(
+                                      alignment: Alignment.centerRight,
+                                      minWidth: splitWidth,
+                                      maxWidth: rightConstraints.maxWidth.clamp(
+                                        splitWidth,
+                                        constraints.maxWidth,
+                                      ),
+                                      child: Padding(
+                                          padding: const EdgeInsets.all(16),
+                                          child: IndexedStack(
+                                            index: _showSettings ? 1 : 0,
+                                            sizing: StackFit.expand,
+                                            children: [
+                                              Consumer<WeekPracticeLessonViewModel>(
+                                                builder: (context, lessonViewModel, child) {
+                                                  return ExcludeFocus(
+                                                    excluding: _showSettings,
+                                                    child: lessonViewModel.currentLessonIndex != -1
+                                                        ? PageView.builder(
+                                                            key: ValueKey(lessonViewModel.currentLessonIndex),
+                                                            controller: lessonViewModel.pageController,
+                                                            physics: const NeverScrollableScrollPhysics(),
+                                                            itemCount: lessonViewModel.lessonQuestionList.length,
+                                                            onPageChanged: (index) {
+                                                              viewModel.updateQuestionSelection(null);
+                                                              lessonViewModel.onQuestionPageChanged(index);
+                                                            },
+                                                            itemBuilder: (context, index) =>
+                                                                WeekPracticeWindow(
+                                                                  question: lessonViewModel.lessonQuestionList[index],
+                                                                  questionIndex: index,
+                                                                  onTextSelected: (text) {
+                                                                    if (!_showSettings &&
+                                                                        index == lessonViewModel.currentQuestionIndex) {
+                                                                      viewModel.updateQuestionSelection(text);
+                                                                    }
+                                                                  },
+                                                                ),
+                                                          )
+                                                        : WeekPracticeSelectionWindow(),
+                                                  );
+                                                },
+                                              ),
+                                              if (_showSettings)
+                                                SettingsControls(
+                                                  additionalSection: _ReadingSupport(
+                                                    viewModel: viewModel,
                                                   ),
-                                            )
-                                          : WeekPracticeSelectionWindow(),
-                                    );
-                                  },
-                                ),
-                                if (_showSettings)
-                                  SettingsControls(
-                                    additionalSection: _ReadingSupport(
-                                      viewModel: viewModel,
+                                                ),
+                                            ],
+                                          ),
+                                      ),
                                     ),
-                                  ),
-                              ],
+                                  );
+                                },
+                              ),
                             ),
                           ),
                         ),
@@ -208,6 +232,15 @@ class _WeekPracticeScreenState extends State<WeekPracticeScreen> {
                     child: _ReadingControls(
                       viewModel: viewModel,
                       showSettings: _showSettings,
+                      expandReading: _expandReading,
+                      onToggleLeft: () {
+                        if (viewModel.isReadingHidden) viewModel.toggleHideReading();
+                        setState(() => _expandReading = !_expandReading);
+                      },
+                      onToggleRight: () {
+                        setState(() => _expandReading = false);
+                        viewModel.toggleHideReading();
+                      },
 
                     ),
                   ),
@@ -377,12 +410,17 @@ class _ReadingControls extends StatelessWidget {
   const _ReadingControls({
     required this.viewModel,
     required this.showSettings,
-
+    required this.expandReading,
+    required this.onToggleLeft,
+    required this.onToggleRight,
   });
 
 
 
   final bool showSettings;
+  final bool expandReading;
+  final VoidCallback onToggleLeft;
+  final VoidCallback onToggleRight;
 
   final WeekPracticeViewModel viewModel;
 
@@ -433,9 +471,14 @@ class _ReadingControls extends StatelessWidget {
       runSpacing: 4,
       children: [
         button(
+          expandReading && !showSettings ? 'Chia đôi màn hình' : 'Mở rộng bài đọc',
+          expandReading && !showSettings ? Icons.fullscreen_exit : Icons.fullscreen,
+          showSettings ? null : onToggleLeft,
+        ),
+        button(
           isReadingHidden ? 'Hiện bài đọc' : 'Ẩn bài đọc',
           isReadingHidden ? Icons.menu_open : Icons.hide_image,
-          showSettings ? null : viewModel.toggleHideReading,
+          showSettings ? null : onToggleRight,
         ),
         button(
           isHintVisible ? 'Ẩn gợi ý' : 'Gợi ý',

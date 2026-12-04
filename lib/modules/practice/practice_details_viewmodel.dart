@@ -61,8 +61,7 @@ class PracticeDetailsViewModel extends ChangeNotifier {
         );
       }
 
-      Navigator.push(
-        context,
+      await Navigator.of(context).push<void>(
         MaterialPageRoute(
           builder:
               (innerContext) => ChangeNotifierProvider(

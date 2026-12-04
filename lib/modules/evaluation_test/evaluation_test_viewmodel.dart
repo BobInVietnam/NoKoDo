@@ -207,7 +207,16 @@ class EvaluationTestViewModel extends ChangeNotifier {
       eventCode: 'shown',
       payload: {
         'type': currentType,
-        'optionList': displayAnswerList,
+        'optionList': currentType == 6
+            ? [
+                for (final option in displayAnswerList)
+                  {
+                    ...option,
+                    'bg_color': (option['bg_color'] as Color).toARGB32(),
+                    'text_color': (option['text_color'] as Color).toARGB32(),
+                  },
+              ]
+            : displayAnswerList,
         'isDyslexiaTest': currentType == 0,
         'target': currentType == 0 ? currentTarget : null,
       },

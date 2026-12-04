@@ -59,6 +59,18 @@ class WeekPracticeLessonViewModel extends ChangeNotifier {
     quitLesson();
   }
 
+  void logLessonOpened(Lesson lesson) {
+    _trialLogger.logEvent(
+      eventType: 'LESSON_OPENED',
+      eventCode: 'lessonopen',
+      payload: {
+        'lessonId': lesson.id,
+        'lessonName': lesson.name,
+        'lessonType': lesson.type,
+      },
+    );
+  }
+
   void selectLesson(int index) {
     if (pageController.hasClients) pageController.jumpToPage(0);
     _currentLessonIndex = index;
@@ -85,6 +97,9 @@ class WeekPracticeLessonViewModel extends ChangeNotifier {
       (status: undone, draft: const <String>[]),
     );
 
+    if (_lessonQuestionList.isNotEmpty) {
+      _logQuestionShown(0);
+    }
     notifyListeners();
   }
 
@@ -164,6 +179,11 @@ class WeekPracticeLessonViewModel extends ChangeNotifier {
     }
     _currentQuestionIndex = index;
     _isHintRevealed = false;
+    _logQuestionShown(index);
+    notifyListeners();
+  }
+
+  void _logQuestionShown(int index) {
     final question = _lessonQuestionList[index];
     final choices = question.choices;
     _trialLogger.logEvent(
@@ -182,7 +202,6 @@ class WeekPracticeLessonViewModel extends ChangeNotifier {
         "correctAnswer": question.answer,
       },
     );
-    notifyListeners();
   }
 
   int get correctCount =>

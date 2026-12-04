@@ -4,9 +4,7 @@ import 'package:nodyslexia/customwigdets/custom_app_bar.dart';
 import 'package:nodyslexia/data/persistence.dart';
 import 'package:nodyslexia/data/repository_manager.dart';
 import 'package:nodyslexia/models/unit.dart';
-import 'package:nodyslexia/modules/practice/unit/practice_categories_screen.dart';
 import 'package:nodyslexia/modules/practice/unit/unit_selection_viewmodel.dart';
-import 'package:nodyslexia/modules/practice/unit/unit_viewmodel.dart';
 import 'package:nodyslexia/modules/settings/text_settings.dart';
 import 'package:nodyslexia/modules/week_practice/week_practice_screen.dart';
 import 'package:nodyslexia/modules/week_practice/week_practice_viewmodel.dart';
@@ -14,41 +12,54 @@ import 'package:nodyslexia/utils/audio_recorder.dart';
 import 'package:nodyslexia/utils/tts_service.dart';
 import 'package:provider/provider.dart';
 
-class UnitSelectionScreen extends StatelessWidget {
+class UnitSelectionScreen extends StatefulWidget {
   const UnitSelectionScreen({super.key});
 
-  Future<void> _navigateToPractice(BuildContext context, Unit unit) async {
-    NokodoSettings settings = context.read<NokodoSettings>();
-    RepoManager repoManager = context.read<RepoManager>();
+  @override
+  State<UnitSelectionScreen> createState() => _UnitSelectionScreenState();
+}
 
-    Map<String, dynamic> customSettings = await repoManager.getCustomSettings(
-      unit.id,
-    );
-    debugPrint(customSettings.toString());
-    await settings.updateFromMap(customSettings);
-    final initialSettings = settings.toMap();
+class _UnitSelectionScreenState extends State<UnitSelectionScreen> {
+  bool _openingUnit = false;
 
-    if (context.mounted) {
-      Navigator.push(
-        context,
+  Future<void> _navigateToPractice(Unit unit) async {
+    if (_openingUnit) return;
+    setState(() => _openingUnit = true);
+
+    try {
+      final settings = context.read<NokodoSettings>();
+      final repoManager = context.read<RepoManager>();
+      final customSettings = await repoManager.getCustomSettings(unit.id);
+      debugPrint(customSettings.toString());
+      await settings.updateFromMap(customSettings);
+      final initialSettings = settings.toMap();
+
+      if (!mounted) return;
+      await Navigator.of(context).push<void>(
         MaterialPageRoute(
-          builder: (context) =>
-              ChangeNotifierProvider(
-                create: (innerContext) =>
-                    WeekPracticeViewModel(
-                      unitId: unit.id,
-                      initialSettings: initialSettings,
-                      repoManager: innerContext.read<RepoManager>(),
-                      ttsService: innerContext.read<TtsService>(),
-                      localDatabase: innerContext.read<LocalDatabase>(),
-                      audioRecorder: innerContext.read<AudioRecorder>(),
-                    ),
-                child: const WeekPracticeScreen(),
-              ),
+          builder: (context) => ChangeNotifierProvider(
+            create: (innerContext) => WeekPracticeViewModel(
+              unitId: unit.id,
+              initialSettings: initialSettings,
+              repoManager: innerContext.read<RepoManager>(),
+              ttsService: innerContext.read<TtsService>(),
+              localDatabase: innerContext.read<LocalDatabase>(),
+              audioRecorder: innerContext.read<AudioRecorder>(),
+            ),
+            child: const WeekPracticeScreen(),
+          ),
         ),
       );
-    } else {
-
+    } catch (error) {
+      debugPrint('Failed to open week practice: $error');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Không thể tải bài tập. Vui lòng thử lại.')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _openingUnit = false);
+      }
     }
   }
 
@@ -60,7 +71,9 @@ class UnitSelectionScreen extends StatelessWidget {
     final backgroundColor = isEven ? Colors.white : Colors.teal.shade50;
 
     return ElevatedButton(
-      onPressed: () => _navigateToPractice(context, viewModel.units[index]),
+      onPressed: _openingUnit
+          ? null
+          : () => _navigateToPractice(viewModel.units[index]),
       style: ElevatedButton.styleFrom(
         elevation: 3.0,
         backgroundColor: backgroundColor,
@@ -81,7 +94,6 @@ class UnitSelectionScreen extends StatelessWidget {
   }
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
     final viewModel = context.watch<UnitSelectionViewModel>();
     final message = viewModel.syncMessage;
     if (message != null) {

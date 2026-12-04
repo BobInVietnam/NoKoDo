@@ -89,6 +89,7 @@ class _LetterSearchScreenState extends State<LetterSearchScreen>
       canPop: viewModel.currentState != GameState.IN_PROGRESS,
       onPopInvokedWithResult: (didPop, result) async {
         if (didPop) {
+          viewModel.closeTrial();
           viewModel.syncLessonResultIfCompleted();
           return;
         }
