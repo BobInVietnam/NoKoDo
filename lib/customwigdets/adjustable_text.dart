@@ -224,7 +224,7 @@ class SelectableAdjustableText extends StatelessWidget {
         ],
           ),
           Colors.yellow[400]!, // Custom marker tint
-          [...settings.highlights, ...temporaryHighlights],
+          [...temporaryHighlights,...settings.highlights],
         ),
       ),
       textAlign: textAlign ?? TextAlign.justify,

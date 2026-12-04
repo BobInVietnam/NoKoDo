@@ -438,7 +438,7 @@ class WeekPracticeViewModel extends ChangeNotifier {
   }
 
   Future<void> toggleSelectionHighlight(NokodoSettings settings) async {
-    final text = _currentSelection?.trim();
+    final text = _currentSelection?.trim().toLowerCase();
     if (text == null || text.isEmpty) return;
 
     final wasHighlighted = isSelectionHighlighted(settings);
