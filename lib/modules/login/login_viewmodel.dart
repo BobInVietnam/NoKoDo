@@ -27,8 +27,13 @@ class LoginViewModel extends ChangeNotifier {
     required this.repoManager,
     required this.textSettings,
     required this.usageTimeTracker,
+    bool autoLogin = true,
   }) {
-    checkAutoLogin();
+    if (autoLogin) {
+      checkAutoLogin();
+    } else {
+      _state = LoginState.idle;
+    }
   }
 
   Future<bool> checkAutoLogin() async {
@@ -76,15 +81,17 @@ class LoginViewModel extends ChangeNotifier {
     }
   }
 
-  bool loginAsOffline() {
+  Future<void> loginAsOffline() async {
+    _state = LoginState.loading;
+    _displayMessage = '';
+    notifyListeners();
     try {
-      repoManager.signOut();
+      await repoManager.signOut();
+    } catch (error) {
+      _displayMessage = 'Lỗi khi đăng xuất: $error';
+    } finally {
       _state = LoginState.idle;
       notifyListeners();
-      return true;
-    } catch (e) {
-      debugPrint("Offline mode error: $e");
-      return false;
     }
   }
 

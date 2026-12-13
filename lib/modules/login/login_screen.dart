@@ -64,11 +64,14 @@ class _LoginContentState extends State<_LoginContent> {
     }
   }
 
-  void _handleOfflineLogin(LoginViewModel viewModel) {
-    final success = viewModel.loginAsOffline();
-    if (success && mounted) {
-      _navigateToMainScreen(viewModel);
+  Future<void> _handleOfflineLogin(LoginViewModel viewModel) async {
+    await viewModel.loginAsOffline();
+    if (!mounted) return;
+    final message = viewModel.displayMessage;
+    if (message.isNotEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
     }
+    _navigateToMainScreen(viewModel);
   }
 
   Future<void> _handleSaveUrl(LoginViewModel viewModel) async {

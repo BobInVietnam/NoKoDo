@@ -32,6 +32,7 @@ abstract class LocalDatabase extends ChangeNotifier {
   Future<void> replaceDictionary(List<DictionaryEntry> entries, String version);
   Future<void> setConfig(String key, String value);
   Future<String?> getConfig(String key);
+  Future<String?> getLatestUnitListKey();
   Future<int> insertHighlight(String text);
   Future<List<String>> getAllHighlights();
   Future<void> deleteHighlight(String text);
@@ -186,6 +187,17 @@ class TestLocalDatabase extends LocalDatabase {
               ..limit(1))
             .getSingleOrNull();
     return row?.value;
+  }
+
+  @override
+  Future<String?> getLatestUnitListKey() async {
+    // setConfig uses INSERT OR REPLACE, so the latest write has the highest rowid.
+    final row = await _db.customSelect(
+      "SELECT key FROM system_configs WHERE key GLOB 'unit_list_*' "
+      'ORDER BY rowid DESC LIMIT 1',
+      readsFrom: {_db.systemConfigs},
+    ).getSingleOrNull();
+    return row?.read<String>('key');
   }
 
   // ---------- Highlights ----------

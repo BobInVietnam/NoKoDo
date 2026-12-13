@@ -179,13 +179,23 @@ class _MainScreenState extends State<MainScreen> {
       builder: (_) => const Center(child: CircularProgressIndicator()),
     );
 
+    final errors = <Object>[];
     try {
       await usageTimeTracker.resetTracker();
+    } catch (error) {
+      errors.add(error);
+    }
+    try {
       await repoManager.signOut();
-    } catch (e) {
-      navigator.pop(); // close loader
-      messenger.showSnackBar(SnackBar(content: Text('Lỗi: $e')));
-      return;
+    } catch (error) {
+      errors.add(error);
+    }
+
+    if (!mounted) return;
+    if (errors.isNotEmpty) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('Lỗi khi đăng xuất: ${errors.join('\n')}')),
+      );
     }
 
     // Clears the whole stack, including the loader
@@ -196,6 +206,7 @@ class _MainScreenState extends State<MainScreen> {
             repoManager: repoManager,
             textSettings: textSettings,
             usageTimeTracker: usageTimeTracker,
+            autoLogin: false,
           ),
           child: const LoginScreen(),
         ),
@@ -211,6 +222,7 @@ class _MainScreenState extends State<MainScreen> {
     final screenSize = getSize(context);
     final isSingleColumn =
         screenSize == ScreenSize.Compact || screenSize == ScreenSize.Medium;
+    final isOffline = context.select((RepoManager repo) => repo.currentStudent == null);
     final textTheme = Theme.of(context).textTheme;
 
     final menuItems = <_MenuItem>[
@@ -244,6 +256,17 @@ class _MainScreenState extends State<MainScreen> {
                   ),
                 ),
               ),
+              if (isOffline)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      'Chế độ ngoại tuyến',
+                      style: textTheme.bodySmall,
+                    ),
+                  ),
+                ),
             ],
           ),
         ),

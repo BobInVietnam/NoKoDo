@@ -90,6 +90,11 @@ class _WeekPracticeScreenState extends State<WeekPracticeScreen> {
         viewModel.updateQuestionSelection(null);
         lessonViewModel.quitLesson();
       } else {
+        final student = viewModel.repoManager.currentStudent;
+        if (student == null) {
+          Navigator.pop(context);
+          return;
+        }
         NokodoSettings settings = context.read<NokodoSettings>();
         Map<String, dynamic> customSettings = settings.toMap();
         unawaited(
@@ -99,7 +104,7 @@ class _WeekPracticeScreenState extends State<WeekPracticeScreen> {
                 debugPrint('Unable to sync unit settings: $error');
               }),
         );
-        settings.updateFromMap(viewModel.repoManager.currentStudent!.settings);
+        settings.updateFromMap(student.settings);
         unawaited(
           viewModel.repoManager.sendHighlightList().catchError((Object error) {
             debugPrint('Unable to sync highlights: $error');

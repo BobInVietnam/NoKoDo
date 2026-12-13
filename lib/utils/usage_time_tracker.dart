@@ -83,10 +83,13 @@ class UsageTimeTracker extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Optional hook: Use this to clear or increment baseline totals when saving to an external database
   Future<void> resetTracker() async {
-    await _pauseTracking();
-    _stopwatch.reset();
-    _previouslyAccruedSeconds = -1;
-    notifyListeners();
+    try {
+      await _pauseTracking().timeout(const Duration(seconds: 10));
+    } finally {
+      _stopwatch.reset();
+      _previouslyAccruedSeconds = -1;
+      notifyListeners();
+    }
   }
 
   @override

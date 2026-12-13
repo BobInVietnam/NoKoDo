@@ -81,6 +81,11 @@ class _ReadingScreenState extends State<ReadingScreen> {
         appBar: CustomAppBar(title: 'Đọc văn bản',
           syncEnabled: false,
           onReturn: (context) {
+            final student = viewModel.repoManager.currentStudent;
+            if (student == null) {
+              Navigator.pop(context);
+              return;
+            }
             NokodoSettings settings =
                 context.read<NokodoSettings>();
             Map<String, dynamic> customSettings =
@@ -90,7 +95,7 @@ class _ReadingScreenState extends State<ReadingScreen> {
               customSettings,
             );
             settings.updateFromMap(
-              viewModel.repoManager.currentStudent!.settings,
+              student.settings,
             );
             viewModel.repoManager.sendHighlightList();
             Navigator.pop(context);

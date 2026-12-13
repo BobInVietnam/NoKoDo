@@ -93,7 +93,7 @@ class RepoManager extends ChangeNotifier {
     return currentSession;
   }
 
-  Future<void> completeCurrentSession() async {
+  Future<void> completeCurrentSession({bool reportSyncFailure = false}) async {
     if (currentSession != null && !currentSession!.completed) {
       currentSession!.sessionEndTime = DateTime.now();
       currentSession!.completed = true;
@@ -102,9 +102,10 @@ class RepoManager extends ChangeNotifier {
       );
       await database.saveSession(currentSession!);
       try {
-        await onlineDatabase.sendSession(currentSession!);
+        await onlineDatabase.sendSession(currentSession!).timeout(_unitSyncTimeout);
       } catch (e) {
         debugPrint("SESSION: Online completion sync failed: $e");
+        if (reportSyncFailure) rethrow;
       }
       notifyListeners();
     }
@@ -151,13 +152,21 @@ class RepoManager extends ChangeNotifier {
   }
 
   Future<void> signOut() async {
-    await completeCurrentSession();
-    await _secureStorage.delete(key: 'jwt_token');
-    await _secureStorage.delete(key: 'last_active_time');
-    onlineDatabase.setToken(null);
-    currentStudent = null;
-    currentSession = null;
-    notifyListeners();
+    try {
+      await completeCurrentSession(reportSyncFailure: true);
+    } finally {
+      try {
+        await Future.wait([
+          _secureStorage.delete(key: 'jwt_token'),
+          _secureStorage.delete(key: 'last_active_time'),
+        ]);
+      } finally {
+        onlineDatabase.setToken(null);
+        currentStudent = null;
+        currentSession = null;
+        notifyListeners();
+      }
+    }
   }
 
   Future<bool> tryAutoLogin() async {
@@ -436,7 +445,7 @@ class RepoManager extends ChangeNotifier {
     String lessonId,
     Map<String, dynamic> results,
   ) async {
-    if (currentStudent == null) throw Exception("No student logged in.");
+    if (currentStudent == null) return;
 
     debugPrint("TESTING: RepoMan sending lesson result data...");
     await onlineDatabase.sendLessonResult(
@@ -503,12 +512,13 @@ class RepoManager extends ChangeNotifier {
   }
 
   Future<Map<String, dynamic>> getCustomSettings(String unitId) async {
-    if (currentStudent == null) throw Exception("No student logged in.");
+    final student = currentStudent;
+    if (student == null) return {};
 
     try {
       debugPrint("TESTING: RepoMan sending custom unit settings...");
       Map<String, dynamic> customSettings = await onlineDatabase
-          .getCustomSettings(currentStudent!.uid, unitId)
+          .getCustomSettings(student.uid, unitId)
           .timeout(_unitSyncTimeout);
       return customSettings;
     } catch (error) {
@@ -532,10 +542,16 @@ class RepoManager extends ChangeNotifier {
 
   Future<T> _syncUnitData<T>({
     required String key,
-    required Future<Object> Function() fetch,
+    Future<Object> Function()? fetch,
     required T Function(Object? json) decode,
     VoidCallback? onOffline,
   }) async {
+    if (fetch == null) {
+      final cached = await database.getConfig(key);
+      if (cached == null) throw StateError('No saved unit data for $key.');
+      return decode(jsonDecode(cached));
+    }
+
     late final Object response;
     late final T data;
     try {
@@ -558,13 +574,18 @@ class RepoManager extends ChangeNotifier {
     return data;
   }
 
-  Future<List<Unit>> getUnitList({VoidCallback? onOffline}) {
+  Future<List<Unit>> getUnitList({VoidCallback? onOffline}) async {
     final student = currentStudent;
-    if (student == null) throw StateError('No student logged in.');
+    final key = student == null
+        ? await database.getLatestUnitListKey()
+        : 'unit_list_${jsonEncode([student.uid, student.classid])}';
+    if (key == null) throw StateError('No unit list saved on this device.');
 
     return _syncUnitData(
-      key: 'unit_list_${jsonEncode([student.uid, student.classid])}',
-      fetch: () => onlineDatabase.getUnitList(student.uid, student.classid),
+      key: key,
+      fetch: student == null
+          ? null
+          : () => onlineDatabase.getUnitList(student.uid, student.classid),
       decode: (json) => (json as List)
           .map((unit) => Unit.fromMap(Map<String, Object?>.from(unit as Map)))
           .toList(),
@@ -575,13 +596,22 @@ class RepoManager extends ChangeNotifier {
   Future<Map<String, dynamic>> getUnitDetail(
     String unitId, {
     VoidCallback? onOffline,
-  }) {
+  }) async {
     final student = currentStudent;
-    if (student == null) throw StateError('No student logged in.');
+    final List<dynamic> scope;
+    if (student == null) {
+      final listKey = await database.getLatestUnitListKey();
+      if (listKey == null) throw StateError('No unit list saved on this device.');
+      scope = jsonDecode(listKey.substring('unit_list_'.length)) as List;
+    } else {
+      scope = [student.uid, student.classid];
+    }
 
     return _syncUnitData(
-      key: 'unit_detail_${jsonEncode([student.uid, student.classid, unitId])}',
-      fetch: () => onlineDatabase.getUnitDetails(student.uid, unitId),
+      key: 'unit_detail_${jsonEncode([...scope, unitId])}',
+      fetch: student == null
+          ? null
+          : () => onlineDatabase.getUnitDetails(student.uid, unitId),
       decode: (json) {
         final unit = Map<String, dynamic>.from(json as Map);
         for (final field in [
