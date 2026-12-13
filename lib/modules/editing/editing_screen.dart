@@ -1,5 +1,6 @@
 // modules/editing/editing_screen.dart
 import 'package:flutter/material.dart';
+import 'package:nodyslexia/customwigdets/keyboard_expanding_field.dart';
 import 'package:nodyslexia/data/repository_manager.dart';
 import 'package:provider/provider.dart';
 import 'package:nodyslexia/customwigdets/custom_app_bar.dart';
@@ -22,19 +23,23 @@ class EditingScreen extends StatelessWidget {
       context: context,
       builder: (BuildContext dialogContext) {
         return AlertDialog(
+          scrollable: true,
           title: const Text(
             'Đổi tên tập tin',
             style: TextStyle(fontWeight: FontWeight.bold, color: Colors.teal),
           ),
-          content: TextField(
-            controller: renameController,
-            autofocus: true,
-            decoration: const InputDecoration(
-              labelText: 'Tên tập tin mới',
-              hintText: 'Nhập tên...',
-              border: OutlineInputBorder(),
-              focusedBorder: OutlineInputBorder(
-                borderSide: BorderSide(color: Colors.teal, width: 2),
+          content: KeyboardExpandingField(
+            reservedHeight: 180,
+            child: TextField(
+              controller: renameController,
+              autofocus: true,
+              decoration: const InputDecoration(
+                labelText: 'Tên tập tin mới',
+                hintText: 'Nhập tên...',
+                border: OutlineInputBorder(),
+                focusedBorder: OutlineInputBorder(
+                  borderSide: BorderSide(color: Colors.teal, width: 2),
+                ),
               ),
             ),
           ),
@@ -102,18 +107,22 @@ class EditingScreen extends StatelessWidget {
       context: context,
       builder: (BuildContext dialogContext) {
         return AlertDialog(
+          scrollable: true,
           title: const Text(
             'Lưu thành bản sao',
             style: TextStyle(fontWeight: FontWeight.bold, color: Colors.teal),
           ),
-          content: TextField(
-            controller: renameController,
-            autofocus: true,
-            decoration: const InputDecoration(
-              labelText: 'Tên bản sao mới',
-              border: OutlineInputBorder(),
-              focusedBorder: OutlineInputBorder(
-                borderSide: BorderSide(color: Colors.teal, width: 2),
+          content: KeyboardExpandingField(
+            reservedHeight: 180,
+            child: TextField(
+              controller: renameController,
+              autofocus: true,
+              decoration: const InputDecoration(
+                labelText: 'Tên bản sao mới',
+                border: OutlineInputBorder(),
+                focusedBorder: OutlineInputBorder(
+                  borderSide: BorderSide(color: Colors.teal, width: 2),
+                ),
               ),
             ),
           ),
@@ -176,6 +185,7 @@ class EditingScreen extends StatelessWidget {
         return StatefulBuilder(
           builder: (_, setState) {
             return AlertDialog(
+              scrollable: true,
               title: const Text(
                 'Lưu trên hệ thống',
                 style: TextStyle(fontWeight: FontWeight.bold, color: Colors.teal),
@@ -185,31 +195,37 @@ class EditingScreen extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    TextField(
-                      controller: emailController,
-                      enabled: !isLoading,
-                      autofocus: true,
-                      keyboardType: TextInputType.emailAddress,
-                      decoration: const InputDecoration(
-                        labelText: 'Email',
-                        border: OutlineInputBorder(),
+                    KeyboardExpandingField(
+                      reservedHeight: 190,
+                      child: TextField(
+                        controller: emailController,
+                        enabled: !isLoading,
+                        autofocus: true,
+                        keyboardType: TextInputType.emailAddress,
+                        decoration: const InputDecoration(
+                          labelText: 'Email',
+                          border: OutlineInputBorder(),
+                        ),
                       ),
                     ),
                     const SizedBox(height: 12),
-                    TextField(
-                      controller: passwordController,
-                      enabled: !isLoading,
-                      obscureText: obscurePassword,
-                      decoration: InputDecoration(
-                        labelText: 'Mật khẩu',
-                        border: const OutlineInputBorder(),
-                        errorText: errorText,
-                        suffixIcon: IconButton(
-                          icon: Icon(obscurePassword
-                              ? Icons.visibility_off
-                              : Icons.visibility),
-                          onPressed: () =>
-                              setState(() => obscurePassword = !obscurePassword),
+                    KeyboardExpandingField(
+                      reservedHeight: 190,
+                      child: TextField(
+                        controller: passwordController,
+                        enabled: !isLoading,
+                        obscureText: obscurePassword,
+                        decoration: InputDecoration(
+                          labelText: 'Mật khẩu',
+                          border: const OutlineInputBorder(),
+                          errorText: errorText,
+                          suffixIcon: IconButton(
+                            icon: Icon(obscurePassword
+                                ? Icons.visibility_off
+                                : Icons.visibility),
+                            onPressed: () =>
+                                setState(() => obscurePassword = !obscurePassword),
+                          ),
                         ),
                       ),
                     ),
@@ -284,7 +300,8 @@ class EditingScreen extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final viewModel = context.watch<EditingViewModel>();
     final scaffoldMessenger = ScaffoldMessenger.of(context);
-    bool isKeyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final isKeyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0 &&
+        ModalRoute.of(context)?.isCurrent == true;
 
     return PopScope(
       canPop: !viewModel.hasUnsavedChanges,
@@ -299,28 +316,31 @@ class EditingScreen extends StatelessWidget {
         }
       },
       child: Scaffold(
-        appBar: CustomAppBar(title: 'Chỉnh sửa văn bản',
-          onReturn: (context) async {
-            if (viewModel.hasUnsavedChanges) {
-              final shouldPop = await _showExitConfirmation(
-                context,
-              );
-              if (shouldPop && context.mounted) {
-                final updatedFile =
-                    await viewModel.getUpdatedFile();
-                if (context.mounted) {
-                  Navigator.pop(context, updatedFile);
-                }
-              }
-            } else {
-              final updatedFile =
-                  await viewModel.getUpdatedFile();
-              if (context.mounted) {
-                Navigator.pop(context, updatedFile);
-              }
-            }
-          },
-        ),
+        appBar: isKeyboardOpen
+            ? null
+            : CustomAppBar(
+                title: 'Chỉnh sửa văn bản',
+                onReturn: (context) async {
+                  if (viewModel.hasUnsavedChanges) {
+                    final shouldPop = await _showExitConfirmation(
+                      context,
+                    );
+                    if (shouldPop && context.mounted) {
+                      final updatedFile =
+                          await viewModel.getUpdatedFile();
+                      if (context.mounted) {
+                        Navigator.pop(context, updatedFile);
+                      }
+                    }
+                  } else {
+                    final updatedFile =
+                        await viewModel.getUpdatedFile();
+                    if (context.mounted) {
+                      Navigator.pop(context, updatedFile);
+                    }
+                  }
+                },
+              ),
         // Matching the clean layout background of ReadingScreen
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: SafeArea(
@@ -374,8 +394,9 @@ class EditingScreen extends StatelessWidget {
 
               // --- Central Editing Area Box (Cloned perfectly from ReadingScreen structure) ---
               Expanded(
+                key: const ValueKey('documentEditor'),
                 child: Padding(
-                  padding: const EdgeInsets.all(16.0),
+                  padding: isKeyboardOpen ? EdgeInsets.zero : const EdgeInsets.all(16),
                   child: Container(
                     padding: const EdgeInsets.all(12.0),
                     decoration: BoxDecoration(
@@ -410,7 +431,7 @@ class EditingScreen extends StatelessWidget {
               ),
 
               // --- Bottom Navigation & Control Action Row ---
-              Padding(
+              if (!isKeyboardOpen) Padding(
                 padding: const EdgeInsets.all(16.0),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,

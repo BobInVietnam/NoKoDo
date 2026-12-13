@@ -61,6 +61,7 @@ class _WeekPracticeScreenState extends State<WeekPracticeScreen> {
 
   Widget _buildScaffold(BuildContext context) {
     final viewModel = context.watch<WeekPracticeViewModel>();
+    final isKeyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
 
     final message = viewModel.unitSyncMessage;
     if (message != null) {
@@ -109,20 +110,22 @@ class _WeekPracticeScreenState extends State<WeekPracticeScreen> {
     }
 
     return Scaffold(
-      appBar: CustomAppBar(
-        title: viewModel.unitName,
-        syncEnabled: false,
-        onSettingsToggled: (_) {
-          if (_showSettings) {
-            _closeSettings(context);
-          } else {
-            final before = context.read<NokodoSettings>().toMap();
-            setState(() => _settingsBeforeOpening = before);
-          }
-          viewModel.updateQuestionSelection(null);
-        },
-        onReturn: (context) => onReturn(context),
-      ),
+      appBar: isKeyboardOpen
+          ? null
+          : CustomAppBar(
+              title: viewModel.unitName,
+              syncEnabled: false,
+              onSettingsToggled: (_) {
+                if (_showSettings) {
+                  _closeSettings(context);
+                } else {
+                  final before = context.read<NokodoSettings>().toMap();
+                  setState(() => _settingsBeforeOpening = before);
+                }
+                viewModel.updateQuestionSelection(null);
+              },
+              onReturn: (context) => onReturn(context),
+            ),
       body: SafeArea(
         child: Padding(
           padding: EdgeInsets.all(24),
@@ -139,7 +142,8 @@ class _WeekPracticeScreenState extends State<WeekPracticeScreen> {
                         AnimatedContainer(
                           duration: const Duration(milliseconds: 300),
                           curve: Curves.easeInOut,
-                          width: viewModel.isReadingHidden && !_showSettings
+                          width: (viewModel.isReadingHidden || isKeyboardOpen) &&
+                                  !_showSettings
                               ? 0
                               : constraints.maxWidth * (expandReading ? 1 : 0.55),
                           child: ClipRect(

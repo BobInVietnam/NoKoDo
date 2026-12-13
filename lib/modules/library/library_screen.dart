@@ -2,6 +2,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:nodyslexia/customwigdets/keyboard_expanding_field.dart';
 import 'package:nodyslexia/customwigdets/custom_app_bar.dart';
 import 'package:nodyslexia/modules/reading/editable_reading_screen.dart';
 import 'package:path/path.dart' as p;
@@ -321,14 +322,17 @@ class _LibraryScreenState extends State<LibraryScreen>
           child: Row(
             children: [
               Expanded(
-                child: TextField(
-                  controller: _highlightInputController,
-                  decoration: const InputDecoration(
-                    hintText: 'Nhập từ hoặc câu cần tô sáng...',
-                    border: OutlineInputBorder(),
-                    contentPadding: EdgeInsets.symmetric(
-                      horizontal: 12.0,
-                      vertical: 8.0,
+                child: KeyboardExpandingField(
+                  reservedHeight: 205,
+                  child: TextField(
+                    controller: _highlightInputController,
+                    decoration: const InputDecoration(
+                      hintText: 'Nhập từ hoặc câu cần tô sáng...',
+                      border: OutlineInputBorder(),
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: 12.0,
+                        vertical: 8.0,
+                      ),
                     ),
                   ),
                 ),
@@ -455,21 +459,24 @@ class _LibraryScreenState extends State<LibraryScreen>
           // Real-time Search Box Header Container
           Padding(
             padding: const EdgeInsets.all(16.0),
-            child: TextField(
-              onChanged: viewModel.updateSearchQuery,
-              decoration: InputDecoration(
-                hintText: 'Tìm kiếm từ vựng...',
-                prefixIcon: const Icon(Icons.search, color: Colors.teal),
-                filled: true,
-                fillColor: Colors.white,
-                contentPadding: const EdgeInsets.symmetric(vertical: 12.0),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(30.0),
-                  borderSide: BorderSide(color: Colors.grey.shade300),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(30.0),
-                  borderSide: const BorderSide(color: Colors.teal, width: 2.0),
+            child: KeyboardExpandingField(
+              reservedHeight: 205,
+              child: TextField(
+                onChanged: viewModel.updateSearchQuery,
+                decoration: InputDecoration(
+                  hintText: 'Tìm kiếm từ vựng...',
+                  prefixIcon: const Icon(Icons.search, color: Colors.teal),
+                  filled: true,
+                  fillColor: Colors.white,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 12.0),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(30.0),
+                    borderSide: BorderSide(color: Colors.grey.shade300),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(30.0),
+                    borderSide: const BorderSide(color: Colors.teal, width: 2.0),
+                  ),
                 ),
               ),
             ),
@@ -637,17 +644,21 @@ class _LibraryScreenState extends State<LibraryScreen>
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
+          scrollable: true,
           title: const Text(
             'Tạo văn bản mới',
             style: TextStyle(fontWeight: FontWeight.bold),
           ),
-          content: TextField(
-            controller: nameController,
-            decoration: const InputDecoration(
-              hintText: 'Nhập tên văn bản...',
-              border: OutlineInputBorder(),
+          content: KeyboardExpandingField(
+            reservedHeight: 180,
+            child: TextField(
+              controller: nameController,
+              decoration: const InputDecoration(
+                hintText: 'Nhập tên văn bản...',
+                border: OutlineInputBorder(),
+              ),
+              autofocus: true,
             ),
-            autofocus: true,
           ),
           actions: [
             TextButton(

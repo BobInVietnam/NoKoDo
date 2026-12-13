@@ -46,7 +46,8 @@ class _SimplifierScreenState extends State<SimplifierScreen> {
   Widget build(BuildContext context) {
     Size screenSize = MediaQuery.sizeOf(context);
 
-    bool useVerticalLayout = screenSize.width < screenSize.height;
+    final useVerticalLayout = screenSize.width < screenSize.height;
+    final isKeyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     final viewModel = context.watch<SimplifierViewModel>();
     final textTheme = Theme.of(context).textTheme;
 
@@ -57,15 +58,16 @@ class _SimplifierScreenState extends State<SimplifierScreen> {
 
     return Scaffold(
       backgroundColor: Colors.grey[200],
-      appBar: CustomAppBar(title: "Đơn giản hóa câu từ"),
+      appBar: isKeyboardOpen ? null : CustomAppBar(title: "Đơn giản hóa câu từ"),
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(20.0),
+          padding: isKeyboardOpen ? EdgeInsets.zero : const EdgeInsets.all(20),
           child: Column(
             children: [
-              const SizedBox(height: 16),
+              if (!isKeyboardOpen) const SizedBox(height: 16),
               // Side-by-side Input and Output Panel
               Expanded(
+                key: const ValueKey('simplifierEditor'),
                 child:
                     useVerticalLayout
                         ? Column(
@@ -91,6 +93,8 @@ class _SimplifierScreenState extends State<SimplifierScreen> {
                                       child: TextField(
                                         controller: _inputController,
                                         maxLines: null,
+                                        expands: true,
+                                        textAlignVertical: TextAlignVertical.top,
                                         decoration: const InputDecoration(
                                           hintText:
                                               'Câu chưa được đơn giản hóa được viết ở đây',
@@ -99,7 +103,7 @@ class _SimplifierScreenState extends State<SimplifierScreen> {
                                         style: textTheme.bodyMedium,
                                       ),
                                     ),
-                                    if (viewModel.inputText.isNotEmpty)
+                                    if (!isKeyboardOpen && viewModel.inputText.isNotEmpty)
                                       Align(
                                         alignment: Alignment.bottomRight,
                                         child: TextButton.icon(
@@ -118,10 +122,9 @@ class _SimplifierScreenState extends State<SimplifierScreen> {
                               ),
                             ),
 
-                            // Central Arrow Icon/Button
-                            const Divider(),
+                            if (!isKeyboardOpen) const Divider(),
                             // Right Box (Output Panel)
-                            Expanded(
+                            if (!isKeyboardOpen) Expanded(
                               child: Container(
                                 decoration: BoxDecoration(
                                   color: Colors.white,
@@ -228,6 +231,8 @@ class _SimplifierScreenState extends State<SimplifierScreen> {
                                       child: TextField(
                                         controller: _inputController,
                                         maxLines: null,
+                                        expands: true,
+                                        textAlignVertical: TextAlignVertical.top,
                                         decoration: const InputDecoration(
                                           hintText:
                                               'Câu chưa được đơn giản hóa được viết ở đây',
@@ -236,7 +241,7 @@ class _SimplifierScreenState extends State<SimplifierScreen> {
                                         style: textTheme.bodyMedium,
                                       ),
                                     ),
-                                    if (viewModel.inputText.isNotEmpty)
+                                    if (!isKeyboardOpen && viewModel.inputText.isNotEmpty)
                                       Align(
                                         alignment: Alignment.bottomRight,
                                         child: TextButton.icon(
@@ -256,7 +261,7 @@ class _SimplifierScreenState extends State<SimplifierScreen> {
                             ),
 
                             // Central Arrow Icon/Button
-                            Padding(
+                            if (!isKeyboardOpen) Padding(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 12.0,
                               ),
@@ -287,7 +292,7 @@ class _SimplifierScreenState extends State<SimplifierScreen> {
                             ),
 
                             // Right Box (Output Panel)
-                            Expanded(
+                            if (!isKeyboardOpen) Expanded(
                               child: Container(
                                 decoration: BoxDecoration(
                                   color: Colors.white,
@@ -373,10 +378,10 @@ class _SimplifierScreenState extends State<SimplifierScreen> {
                         ),
               ),
 
-              const SizedBox(height: 24),
+              if (!isKeyboardOpen) const SizedBox(height: 24),
 
               // Bottom Navigation & Actions Row
-              Row(
+              if (!isKeyboardOpen) Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   ElevatedButton(

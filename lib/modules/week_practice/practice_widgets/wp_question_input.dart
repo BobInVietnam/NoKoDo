@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:nodyslexia/customwigdets/keyboard_expanding_field.dart';
 import 'package:nodyslexia/customwigdets/adjustable_text.dart';
 import 'package:nodyslexia/customwigdets/read_content_button.dart';
 import 'package:nodyslexia/models/lesson_question.dart';
@@ -183,15 +184,18 @@ class _TextInputState extends State<_TextInput> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(
-          controller: _controller,
-          enabled: !widget.locked,
-          textInputAction: TextInputAction.done,
-          onSubmitted: (_) => _submit(),
-          style: Theme.of(context).textTheme.bodyLarge,
-          decoration: InputDecoration(
-            hintText: 'Nhập câu trả lời...',
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+        KeyboardExpandingField(
+          reservedHeight: 230,
+          child: TextField(
+            controller: _controller,
+            enabled: !widget.locked,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _submit(),
+            style: Theme.of(context).textTheme.bodyLarge,
+            decoration: InputDecoration(
+              hintText: 'Nhập câu trả lời...',
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+            ),
           ),
         ),
         _CheckButton(

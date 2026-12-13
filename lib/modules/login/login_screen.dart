@@ -1,5 +1,6 @@
 // lib/modules/login/login_screen.dart
 import 'package:flutter/material.dart';
+import 'package:nodyslexia/customwigdets/keyboard_expanding_field.dart';
 import 'package:nodyslexia/data/repository_manager.dart';
 import 'package:nodyslexia/modules/login/login_viewmodel.dart';
 import 'package:nodyslexia/modules/main_screen.dart';
@@ -106,30 +107,38 @@ class _LoginContentState extends State<_LoginContent> {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                Text(
-                  isKeyboardOpen ? "" : 'Chào mừng đến với Nokodo',
-                  textAlign: TextAlign.center,
-                  style: textTheme.titleLarge,
-                ),
-                const SizedBox(height: 40),
-                TextField(
-                  controller: _usernameController,
-                  decoration: const InputDecoration(
-                    labelText: 'Địa chỉ e-mail',
-                    border: OutlineInputBorder(),
-                    prefixIcon: Icon(Icons.person_outline),
+                if (!isKeyboardOpen) ...[
+                  Text(
+                    'Chào mừng đến với Nokodo',
+                    textAlign: TextAlign.center,
+                    style: textTheme.titleLarge,
                   ),
-                  keyboardType: TextInputType.emailAddress,
+                  const SizedBox(height: 40),
+                ],
+                KeyboardExpandingField(
+                  reservedHeight: 110,
+                  child: TextField(
+                    controller: _usernameController,
+                    decoration: const InputDecoration(
+                      labelText: 'Địa chỉ e-mail',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.person_outline),
+                    ),
+                    keyboardType: TextInputType.emailAddress,
+                  ),
                 ),
                 const SizedBox(height: 20),
-                TextField(
-                  controller: _passwordController,
-                  decoration: const InputDecoration(
-                    labelText: 'Mật khẩu',
-                    border: OutlineInputBorder(),
-                    prefixIcon: Icon(Icons.lock_outline),
+                KeyboardExpandingField(
+                  reservedHeight: 110,
+                  child: TextField(
+                    controller: _passwordController,
+                    decoration: const InputDecoration(
+                      labelText: 'Mật khẩu',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.lock_outline),
+                    ),
+                    obscureText: true,
                   ),
-                  obscureText: true,
                 ),
                 const SizedBox(height: 20),
                 Text(
@@ -166,14 +175,17 @@ class _LoginContentState extends State<_LoginContent> {
                   child: const Text('Sử dụng ngoại tuyến'),
                 ),
                 const SizedBox(height: 15),
-                TextField(
-                  controller: _urlController,
-                  decoration: const InputDecoration(
-                    labelText: 'Url',
-                    border: OutlineInputBorder(),
-                    prefixIcon: Icon(Icons.link),
+                KeyboardExpandingField(
+                  reservedHeight: 110,
+                  child: TextField(
+                    controller: _urlController,
+                    decoration: const InputDecoration(
+                      labelText: 'Url',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.link),
+                    ),
+                    keyboardType: TextInputType.url,
                   ),
-                  keyboardType: TextInputType.url,
                 ),
                 const SizedBox(height: 15),
                 ElevatedButton(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nodyslexia/customwigdets/keyboard_expanding_field.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:nodyslexia/customwigdets/custom_app_bar.dart';
 import 'package:nodyslexia/data/persistence.dart';
@@ -528,13 +529,16 @@ class _SessionInfoDialogState extends State<_SessionInfoDialog> {
   }
 
   Widget _field(TextTheme textTheme, TextEditingController controller, String label) {
-    return TextField(
-      controller: controller,
-      style: textTheme.bodyMedium,
-      decoration: InputDecoration(
-        labelText: label,
-        labelStyle: textTheme.bodySmall,
-        border: const OutlineInputBorder(),
+    return KeyboardExpandingField(
+      reservedHeight: 190,
+      child: TextField(
+        controller: controller,
+        style: textTheme.bodyMedium,
+        decoration: InputDecoration(
+          labelText: label,
+          labelStyle: textTheme.bodySmall,
+          border: const OutlineInputBorder(),
+        ),
       ),
     );
   }
