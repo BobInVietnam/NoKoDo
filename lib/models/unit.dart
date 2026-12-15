@@ -23,7 +23,11 @@ class Unit {
 
   factory Unit.fromMap(Map<String, Object?> map) {
     return Unit(
-      id: map['id'] as String,
+      id: switch (map['id']) {
+        final int id => id.toString(),
+        final String id => id,
+        _ => throw const FormatException('Invalid unit ID'),
+      },
       name: map['name'] as String,
       description: map['description'] as String,
       dateCreated: map['dateCreated'] as int,

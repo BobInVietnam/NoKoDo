@@ -267,6 +267,7 @@ class _PracticeSelectionScreenState extends State<PracticeSelectionScreen> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.0)),
       child: InkWell(
         onTap: () async {
+          final unitId = context.read<PracticeSelectionViewModel>().unitId;
           await Navigator.push(
             context,
             MaterialPageRoute(
@@ -274,7 +275,10 @@ class _PracticeSelectionScreenState extends State<PracticeSelectionScreen> {
                   (context) => ChangeNotifierProvider(
                     create:
                         (innerContext) =>
-                            PracticeDetailsViewModel(lesson: lesson),
+                            PracticeDetailsViewModel(
+                              lesson: lesson,
+                              unitId: unitId,
+                            ),
                     child: const PracticeDetailsScreen(),
                   ),
             ),

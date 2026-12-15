@@ -51,7 +51,11 @@ class Lesson {
     }
 
     return Lesson(
-      id: map['id'] as String,
+      id: switch (map['id']) {
+        final int id => id.toString(),
+        final String id => id,
+        _ => throw const FormatException('Invalid lesson ID'),
+      },
       name: map['name'] as String,
       type: map['type'] as int,
       category: map['category'] as int,

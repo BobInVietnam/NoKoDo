@@ -64,7 +64,11 @@ class LetterSearchViewModel extends ChangeNotifier {
   final List<Map<String, dynamic>> _content;
   final String lessonId;
   final String lessonName;
+  final String unitId;
   final RepoManager? repoManager;
+  bool _resultSubmitted = false;
+  bool _exitResultSubmitted = false;
+  Future<void>? _pendingResultUpload;
 
   int _currentRound = 0;
   int _totalRounds = 0;
@@ -143,29 +147,48 @@ class LetterSearchViewModel extends ChangeNotifier {
     List<Map<String, dynamic>>? content,
     required this.lessonId,
     required this.lessonName,
+    required this.unitId,
     this.repoManager,
   }) : _content = content ?? defaultMockContent {
     _totalRounds = _content.length;
     startGame();
   }
 
-  void syncLessonResultIfCompleted() {
-    if (_currentState == GameState.FINISHED && repoManager != null) {
-      debugPrint("LETTER_SEARCH: Game completed. Syncing result.");
-      repoManager!.sendLessonResult(lessonId, {
-        'completed': true,
-        'results': _results,
-      });
-    } else {
-      debugPrint(
-        "LETTER_SEARCH: Exit checked. Game NOT completed or missing references.",
-      );
+  Future<void> syncLessonResultIfCompleted({bool onExit = false}) async {
+    final repository = repoManager;
+    if (_currentState != GameState.FINISHED ||
+        repository == null ||
+        (onExit ? _exitResultSubmitted : _resultSubmitted)) {
+      return;
     }
+
+    if (onExit) {
+      _exitResultSubmitted = true;
+    } else {
+      _resultSubmitted = true;
+    }
+    final previous = _pendingResultUpload;
+    final results = List<Map<String, dynamic>>.of(_results);
+    final upload = () async {
+      if (previous != null) await previous;
+      try {
+        await repository.sendLessonResult(lessonId, {
+          'completed': true,
+          'results': results,
+        }, unitId: unitId);
+      } catch (error) {
+        debugPrint('Letter Search lesson result sync failed: $error');
+      }
+    }();
+    _pendingResultUpload = upload;
+    await upload;
   }
 
   void startGame() {
     _currentRound = 0;
     _results = [];
+    _resultSubmitted = false;
+    _exitResultSubmitted = false;
     _trialId = repoManager?.trialLogger.startTrial(
       trialType: 'LETTER_SEARCH',
       trialCode: 's',
@@ -290,7 +313,10 @@ class LetterSearchViewModel extends ChangeNotifier {
   }
 
   void handleCellTap(int row, int col, [double tapX = 0.0, double tapY = 0.0]) {
-    if (_currentState != GameState.IN_PROGRESS) return;
+    if (_currentState != GameState.IN_PROGRESS ||
+        _roundAdvanceTimer?.isActive == true) {
+      return;
+    }
 
     final tappedChar = _displayGrid[row][col];
 
@@ -327,6 +353,7 @@ class LetterSearchViewModel extends ChangeNotifier {
         } else {
           _currentState = GameState.FINISHED;
           closeTrial();
+          unawaited(syncLessonResultIfCompleted());
           notifyListeners();
         }
       });
@@ -366,6 +393,7 @@ class LetterSearchViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
+    unawaited(syncLessonResultIfCompleted(onExit: true));
     closeTrial();
     super.dispose();
   }

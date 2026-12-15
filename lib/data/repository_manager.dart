@@ -443,14 +443,16 @@ class RepoManager extends ChangeNotifier {
 
   Future<void> sendLessonResult(
     String lessonId,
-    Map<String, dynamic> results,
-  ) async {
-    if (currentStudent == null) return;
+    Map<String, dynamic> results, {
+    required String unitId,
+  }) async {
+    final student = currentStudent;
+    if (student == null) return;
 
-    debugPrint("TESTING: RepoMan sending lesson result data...");
     await onlineDatabase.sendLessonResult(
-      currentStudent!.uid,
+      student.uid,
       lessonId,
+      unitId,
       results,
     );
   }

@@ -15,7 +15,9 @@ import '../../data/repository_manager.dart';
 class PracticeDetailsViewModel extends ChangeNotifier {
   final Lesson lesson;
 
-  PracticeDetailsViewModel({required this.lesson});
+  final String unitId;
+
+  PracticeDetailsViewModel({required this.lesson, required this.unitId});
 
   Future<void> startLesson(BuildContext context) async {
     if (lesson.type == 0) {
@@ -43,6 +45,7 @@ class PracticeDetailsViewModel extends ChangeNotifier {
                         ttsService: providerContext.read<TtsService>(),
                         localDatabase: providerContext.read<LocalDatabase>(),
                         lessonId: lesson.id,
+                        unitId: unitId,
                         lessonName: lesson.name,
                         customSettings: settings.toMap(),
                         repoManager: providerContext.read<RepoManager>(),
@@ -69,6 +72,7 @@ class PracticeDetailsViewModel extends ChangeNotifier {
                     (providerContext) => LetterSearchViewModel(
                       content: customCases,
                       lessonId: lesson.id,
+                      unitId: unitId,
                       lessonName: lesson.name,
                       repoManager: providerContext.read<RepoManager>(),
                     ),

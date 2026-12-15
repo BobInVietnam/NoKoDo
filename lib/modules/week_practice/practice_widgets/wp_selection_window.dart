@@ -21,8 +21,11 @@ class WeekPracticeSelectionWindow extends StatelessWidget {
           onPressed: () async {
             viewModel.logLessonOpened(lesson);
             if (lesson.type == 0 || lesson.type == 1) {
-              final launcher = PracticeDetailsViewModel(lesson: lesson);
               final weekPractice = context.read<WeekPracticeViewModel>();
+              final launcher = PracticeDetailsViewModel(
+                lesson: lesson,
+                unitId: weekPractice.unitId,
+              );
               if (lesson.type == 1) weekPractice.endReadingTrial();
               try {
                 await launcher.startLesson(context);

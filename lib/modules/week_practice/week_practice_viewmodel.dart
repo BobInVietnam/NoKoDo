@@ -185,7 +185,7 @@ class WeekPracticeViewModel extends ChangeNotifier {
     required this._localDatabase,
     required this.audioRecorder,
     required Map<String, dynamic> initialSettings,
-  }) : lessonViewModel = WeekPracticeLessonViewModel(repoManager.trialLogger) {
+  }) : lessonViewModel = WeekPracticeLessonViewModel(repoManager, unitId) {
     scrollController.addListener(_onScroll);
     _fetchUnitContents(initialSettings);
     _initializeTts();

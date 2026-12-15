@@ -1,14 +1,21 @@
 import 'package:flutter/widgets.dart';
 import 'package:nodyslexia/models/lesson.dart';
 import 'package:nodyslexia/models/lesson_question.dart';
+import 'package:nodyslexia/data/repository_manager.dart';
 import 'package:nodyslexia/utils/trial_logger.dart';
 
 typedef QuestionAnswerState = ({int status, List<String> draft});
 
 class WeekPracticeLessonViewModel extends ChangeNotifier {
-  WeekPracticeLessonViewModel(this._trialLogger);
+  WeekPracticeLessonViewModel(this._repoManager, this._unitId);
 
-  final TrialLogger _trialLogger;
+  final RepoManager _repoManager;
+  final String _unitId;
+  bool _resultSubmitted = false;
+  bool _exitResultSubmitted = false;
+  Future<void>? _pendingResultUpload;
+
+  TrialLogger get _trialLogger => _repoManager.trialLogger;
   final PageController pageController = PageController(keepPage: false);
 
   static const int undone = 0;
@@ -55,6 +62,7 @@ class WeekPracticeLessonViewModel extends ChangeNotifier {
   }
 
   void setLessons(List<Lesson> lessons) {
+    _submitResultIfEligible(onExit: true);
     _lessonList = List.unmodifiable(lessons);
     quitLesson();
   }
@@ -74,6 +82,8 @@ class WeekPracticeLessonViewModel extends ChangeNotifier {
   void selectLesson(int index) {
     if (pageController.hasClients) pageController.jumpToPage(0);
     _currentLessonIndex = index;
+    _resultSubmitted = false;
+    _exitResultSubmitted = false;
     _currentQuestionIndex = 0;
     _isHintRevealed = false;
 
@@ -104,6 +114,7 @@ class WeekPracticeLessonViewModel extends ChangeNotifier {
   }
 
   void quitLesson() {
+    _submitResultIfEligible(onExit: true);
     _currentLessonIndex = -1;
     _currentQuestionIndex = 0;
     _isHintRevealed = false;
@@ -126,7 +137,48 @@ class WeekPracticeLessonViewModel extends ChangeNotifier {
       inputs,
       isCorrect: question.type == 5 || question.isCorrectAnswer(inputs),
     );
+    _submitResultIfEligible();
     notifyListeners();
+  }
+
+  void _submitResultIfEligible({bool onExit = false}) {
+    if (_currentLessonIndex < 0 ||
+        (onExit ? _exitResultSubmitted : _resultSubmitted)) {
+      return;
+    }
+    final total = _answerList.length;
+    final completed = correctCount;
+    if (total == 0 || completed * 5 < total * 4) return;
+
+    if (onExit) {
+      _exitResultSubmitted = true;
+    } else {
+      _resultSubmitted = true;
+    }
+    _pendingResultUpload = _uploadResult(
+      _pendingResultUpload,
+      _lessonList[_currentLessonIndex].id,
+      completed,
+      total,
+    );
+  }
+
+  Future<void> _uploadResult(
+    Future<void>? previous,
+    String lessonId,
+    int completed,
+    int total,
+  ) async {
+    if (previous != null) await previous;
+    try {
+      await _repoManager.sendLessonResult(lessonId, {
+        'completed': true,
+        'completedQuestions': completed,
+        'totalQuestions': total,
+      }, unitId: _unitId);
+    } catch (error) {
+      debugPrint('Week Practice lesson result sync failed: $error');
+    }
   }
 
   void saveAnswerDraft(int index, List<String> draft) {
@@ -211,6 +263,7 @@ class WeekPracticeLessonViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
+    _submitResultIfEligible(onExit: true);
     pageController.dispose();
     super.dispose();
   }

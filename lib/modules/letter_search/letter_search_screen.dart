@@ -90,12 +90,11 @@ class _LetterSearchScreenState extends State<LetterSearchScreen>
       onPopInvokedWithResult: (didPop, result) async {
         if (didPop) {
           viewModel.closeTrial();
-          viewModel.syncLessonResultIfCompleted();
+          await viewModel.syncLessonResultIfCompleted(onExit: true);
           return;
         }
         final shouldPop = await _showExitConfirmation(context);
         if (shouldPop && context.mounted) {
-          viewModel.syncLessonResultIfCompleted();
           Navigator.pop(context);
         }
       },

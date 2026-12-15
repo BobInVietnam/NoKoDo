@@ -71,6 +71,7 @@ class ReadingViewModel extends ChangeNotifier {
     required this._ttsService,
     required this._localDatabase,
     required this.lessonId,
+    this.unitId,
     required this.lessonName,
     required this.audioRecorder,
     required this.repoManager,
@@ -238,16 +239,24 @@ class ReadingViewModel extends ChangeNotifier {
     }
   }
 
-  void syncLessonResultIfCriteriaMet() {
+  final String? unitId;
+
+  Future<void> syncLessonResultIfCriteriaMet() async {
+    final unitId = this.unitId;
+    if (unitId == null) return;
     final hasRead = _hasReadParagraph || _hasReadAll;
     if (hasRead && _scrolledToBottom) {
       debugPrint("READING: Criteria met. Sending lesson result.");
-      repoManager.sendLessonResult(lessonId, {
-        'completed': true,
-        'hasReadParagraph': _hasReadParagraph,
-        'hasReadAll': _hasReadAll,
-        'scrolledToBottom': _scrolledToBottom,
-      });
+      try {
+        await repoManager.sendLessonResult(lessonId, {
+          'completed': true,
+          'hasReadParagraph': _hasReadParagraph,
+          'hasReadAll': _hasReadAll,
+          'scrolledToBottom': _scrolledToBottom,
+        }, unitId: unitId);
+      } catch (error) {
+        debugPrint('Reading lesson result sync failed: $error');
+      }
     } else {
       debugPrint(
         "READING: Criteria NOT met. hasRead: $hasRead, scrolledToBottom: $_scrolledToBottom",

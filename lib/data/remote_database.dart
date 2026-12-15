@@ -48,6 +48,7 @@ abstract class RemoteDatabase {
   Future<void> sendLessonResult(
     String studentId,
     String lessonId,
+    String unitId,
     Map<String, dynamic> results,
   );
   Future<Map<String, String>> getSystemConfig();
@@ -343,6 +344,7 @@ class TestRemoteDatabase extends RemoteDatabase {
   Future<void> sendLessonResult(
     String studentId,
     String lessonId,
+    String unitId,
     Map<String, dynamic> results,
   ) async {
     debugPrint(
@@ -958,6 +960,7 @@ class LocalhostRemoteDatabase extends RemoteDatabase {
   Future<void> sendLessonResult(
     String studentId,
     String lessonId,
+    String unitId,
     Map<String, dynamic> results,
   ) async {
     final Uri targetUrl = Uri.parse('$_baseUrl/api/lesson');
@@ -972,6 +975,7 @@ class LocalhostRemoteDatabase extends RemoteDatabase {
         body: jsonEncode({
           'studentid': studentId,
           'lessonid': lessonId,
+          'unitid': unitId,
           'results': results,
         }),
       );
